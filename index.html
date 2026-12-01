@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wayne Apps · 应用总台</title>
+<style>
+  :root {
+    --paper: #f7f4ed;
+    --ink: #1c1a17;
+    --ink-soft: #5c564c;
+    --rule: #d8d0c0;
+    --seal: #b23a2f;
+    --serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 24px 72px; }
+
+  /* 报头 */
+  .masthead { border-bottom: 3px double var(--ink); padding-bottom: 18px; }
+  .kicker {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ink-soft); border-bottom: 1px solid var(--rule);
+    padding-bottom: 8px; margin-bottom: 22px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(38px, 7vw, 64px);
+    line-height: 1.02;
+    letter-spacing: -.01em;
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+  h1 .seal {
+    color: var(--seal);
+    font-size: .32em;
+    vertical-align: super;
+    letter-spacing: .1em;
+    margin-left: 10px;
+    font-family: var(--sans);
+    font-weight: 700;
+  }
+  .sub { color: var(--ink-soft); font-size: 15px; margin: 0; }
+
+  /* 版块标题 */
+  .section-label {
+    display: flex; align-items: center; gap: 12px;
+    margin: 44px 0 20px;
+    font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .section-label::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .section-label .count { order: -1; color: var(--seal); }
+
+  /* 项目卡片 */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+  .card {
+    display: block;
+    background: #fffdf8;
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--ink);
+    padding: 22px 22px 20px;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28, 26, 23, .08); border-color: var(--ink); }
+  .card .top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .glyph {
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    border: 1px solid var(--ink);
+    font-family: var(--serif); font-size: 22px; line-height: 1;
+  }
+  .card .badge {
+    font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    border: 1px solid var(--seal); color: var(--seal); padding: 3px 7px;
+  }
+  .card .badge.soon { border-color: var(--rule); color: var(--ink-soft); }
+  .card h2 { font-family: var(--serif); font-size: 24px; margin: 0 0 8px; font-weight: 600; }
+  .card p { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+  .card .meta { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+  .card .tag {
+    font-size: 11px; letter-spacing: .1em; color: var(--ink-soft);
+    border: 1px solid var(--rule); padding: 2px 7px;
+  }
+  .card .go { font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--ink); }
+  .card.ghost { border-top-color: var(--rule); background: transparent; border-style: dashed; }
+  .card.ghost:hover { transform: none; box-shadow: none; border-color: var(--rule); }
+  .card.ghost h2 { color: var(--ink-soft); font-weight: 400; }
+  .card.ghost .glyph { border-style: dashed; border-color: var(--rule); color: var(--ink-soft); }
+
+  .status-line { font-size: 13px; color: var(--ink-soft); margin: 8px 0 0; }
+  footer {
+    margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    font-size: 12px; color: var(--ink-soft);
+  }
+  footer a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--rule); }
+  footer a:hover { border-bottom-color: var(--ink); color: var(--ink); }
+  @media (max-width: 640px) {
+    .wrap { padding: 32px 18px 56px; }
+    .kicker { font-size: 10px; letter-spacing: .1em; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="kicker">
+      <span>Wayne Apps · 个人应用站</span>
+      <span id="today">—</span>
+    </div>
+    <h1>应用总台<span class="seal">在用</span></h1>
+    <p class="sub">自己写、自己用。每个工具一个入口，彼此独立，随时可加。</p>
+  </header>
+
+  <section id="live-section">
+    <div class="section-label"><span class="count" id="live-count"></span>已上线</div>
+    <div class="grid" id="grid-live"></div>
+  </section>
+
+  <section id="soon-section">
+    <div class="section-label"><span class="count" id="soon-count"></span>筹备中</div>
+    <div class="grid" id="grid-soon"></div>
+  </section>
+
+  <p class="status-line" id="status-line" hidden></p>
+
+  <footer>
+    <span>© <span id="year">2026</span> wayne-apps.online ·
+      <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备2026071446号-1</a>
+    </span>
+    <span>单机部署 · 共享 Caddy 网关</span>
+  </footer>
+</div>
+
+<script>
+  const d = new Date();
+  document.getElementById("year").textContent = d.getFullYear();
+  document.getElementById("today").textContent =
+    d.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" });
+
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+
+  function card(tool) {
+    const live = tool.status === "live" && tool.url;
+    const node = document.createElement(live ? "a" : "div");
+    node.className = live ? "card" : "card ghost";
+    if (live) node.href = tool.url;
+
+    const top = el("div", "top");
+    top.append(el("span", "glyph", tool.glyph || tool.name.slice(0, 1)));
+    top.append(el("span", live ? "badge" : "badge soon", live ? "Live" : "Soon"));
+    node.append(top);
+
+    node.append(el("h2", null, tool.name));
+    if (tool.desc) node.append(el("p", null, tool.desc));
+
+    const meta = el("div", "meta");
+    if (tool.tag) meta.append(el("span", "tag", tool.tag));
+    if (live) meta.append(el("span", "go", "进入 →"));
+    if (meta.childNodes.length) node.append(meta);
+
+    return node;
+  }
+
+  async function main() {
+    const res = await fetch("tools.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const tools = (data.tools || []).slice()
+      .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
+
+    const live = tools.filter(t => t.status === "live" && t.url);
+    const soon = tools.filter(t => !(t.status === "live" && t.url));
+
+    document.getElementById("live-count").textContent = live.length;
+    document.getElementById("soon-count").textContent = soon.length;
+
+    const gridLive = document.getElementById("grid-live");
+    live.forEach(t => gridLive.append(card(t)));
+    if (!live.length) document.getElementById("live-section").hidden = true;
+
+    const gridSoon = document.getElementById("grid-soon");
+    soon.forEach(t => gridSoon.append(card(t)));
+    if (!soon.length) document.getElementById("soon-section").hidden = true;
+  }
+
+  main().catch(err => {
+    const line = document.getElementById("status-line");
+    line.hidden = false;
+    line.textContent = "工具清单加载失败：" + err.message + "（可直接访问 fapiaohe.wayne-apps.online）";
+  });
+</script>
+</body>
+</html>
