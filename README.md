@@ -83,11 +83,17 @@ python3 -m http.server 8080
 
 ## 部署（服务器侧）
 
-约定 checkout 在 `/srv/apps/portal`：
+约定 checkout 在 `/srv/apps/portal`；Caddy 容器把它只读挂载为 `/srv/portal`：
+
+```yaml
+# /srv/edge/compose.yml
+volumes:
+  - /srv/apps/portal:/srv/portal:ro
+```
 
 ```bash
 cd /srv/apps/portal && git pull
-# 纯静态，无需重启；Caddy 的 www 站点 root 指向该目录
+# 纯静态，无需重启；Caddy 的 www 站点直接读挂载目录
 ```
 
 Caddy 侧（`/srv/edge/Caddyfile`，不在本仓库）：
@@ -99,7 +105,7 @@ www.wayne-apps.online, wayne-apps.online {
 		redir * //fapiaohe.wayne-apps.online{uri} 302
 	}
 	handle {
-		root * /srv/apps/portal
+		root * /srv/portal
 		file_server
 	}
 }
