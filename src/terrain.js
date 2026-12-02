@@ -42,9 +42,10 @@ function heightAt(x, z) {
 
 export const ANCHORS = {
   konbini:  { x: -15.5, y: heightAt(-15.5, 3) + 0.02, z: 3,   rotY: -0.5 },
-  hall:     { x: -17,   y: heightAt(-17, -16) + 0.02, z: -16, rotY: 0.2 },
-  clinic:   { x: -2,    y: heightAt(-2, -11) + 0.02,  z: -11, rotY: -0.2 },
-  tax:      { x: 14,    y: heightAt(14, 13) + 0.02,   z: 13,  rotY: 0.55 },
+  // 门脸统一朝西南：主镜头在西南方向，门朝北就只能看到后墙
+  hall:     { x: -17,   y: heightAt(-17, -16) + 0.02, z: -16, rotY: 2.62 },
+  clinic:   { x: -2,    y: heightAt(-2, -11) + 0.02,  z: -11, rotY: 2.48 },
+  tax:      { x: 14,    y: heightAt(14, 13) + 0.02,   z: 13,  rotY: 2.72 },
   shrine:   { x: 20,    y: heightAt(20, -4) + 0.02,   z: -4,  rotY: -0.6 },
   torii:    { x: 15.5,  y: heightAt(15.5, 2) + 0.02,  z: 2,   rotY: -0.6 },
   statue:   { x: 22,    y: heightAt(22, -8) + 0.02,   z: -8,  rotY: -0.6 },

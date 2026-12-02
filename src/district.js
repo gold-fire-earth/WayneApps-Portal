@@ -93,6 +93,32 @@ function modernBuilding(spec) {
   addBox(g, { w: 1.2, h: 0.3, d: 0.5, color: 0xd7d0be, pos: [w * 0.42, 0.15, -d / 2 - 0.5], rounded: 0.03, outline: 0.006 });
   addBox(g, { w: 1.0, h: 0.12, d: 0.36, color: 0x6f9550, pos: [w * 0.42, 0.34, -d / 2 - 0.5], cast: false });
 
+  // 墙裙：底部一圈略深的踢脚，别让墙脚直接扎进地里
+  addBox(g, { w: w + 0.08, h: 0.36, d: d + 0.08, color: 0xc8c1ae, pos: [0, 0.18, 0], cast: false, outline: 0.006 });
+
+  // 雨棚：玻璃上方一条出挑的布篷
+  addBox(g, {
+    w: w * 0.76, h: 0.1, d: 1.0, color: 0xd8cdb8,
+    pos: [0, h * 0.72, -d / 2 - 0.5], rot: [0.24, 0, 0], rounded: 0.02, outline: 0.008,
+  });
+  addBox(g, { w: w * 0.76, h: 0.05, d: 0.05, color: 0x8a8272, pos: [0, h * 0.72 - 0.13, -d / 2 - 0.95], cast: false });
+
+  // 独立店招：从墙上挑出来的一块小匾 + 两根斜撑
+  if (spec.label) {
+    const tex = signTexture({
+      width: 620, height: 170, bg: '#f3efe2', fg: '#39463f', accent: '#c98a63',
+      title: spec.label, subtitle: spec.sub || '', titleSize: 74, subtitleSize: 22, variant: 'plain',
+    });
+    addBox(g, { w: w * 0.5, h: 0.46, d: 0.1, color: 0x39463f, pos: [w * 0.3, h * 0.86, -d / 2 - 0.55], outline: 0.008 });
+    addTexturedPlane(g, {
+      w: w * 0.46, h: 0.4, tex,
+      pos: [w * 0.3, h * 0.86, -d / 2 - 0.61], rot: [0, Math.PI, 0],
+    });
+    for (const dx of [-0.5, 0.5]) {
+      addBox(g, { w: 0.05, h: 0.05, d: 0.55, color: 0x8a8272, pos: [w * 0.3 + dx * w * 0.22, h * 0.86, -d / 2 - 0.28], cast: false });
+    }
+  }
+
   return g;
 }
 
@@ -120,7 +146,7 @@ export function createDistrict() {
   /* ---------------- 诊所（台地） ---------------- */
   {
     const a = ANCHORS.clinic;
-    const g = modernBuilding({ w: 3.6, h: 2.8, d: 3.0, body: 0xf2f4ee, roof: 0xd5d9cd, wood: 0x9fb6a8 });
+    const g = modernBuilding({ w: 3.6, h: 2.8, d: 3.0, body: 0xf2f4ee, roof: 0xd5d9cd, wood: 0x9fb6a8, label: '诊所', sub: 'CLINIC' });
     g.position.set(a.x, a.y, a.z);
     g.rotation.y = a.rotY;
     g.scale.setScalar(1.4);
@@ -135,7 +161,7 @@ export function createDistrict() {
   /* ---------------- 公共会馆（高地） ---------------- */
   {
     const a = ANCHORS.hall;
-    const g = modernBuilding({ w: 6.4, h: 3.6, d: 4.6, body: 0xf0e9d8, roof: 0x6f7d6a, wood: 0x9c7448 });
+    const g = modernBuilding({ w: 6.4, h: 3.6, d: 4.6, body: 0xf0e9d8, roof: 0x6f7d6a, wood: 0x9c7448, label: '公共会馆', sub: 'COMMUNITY HALL' });
     g.position.set(a.x, a.y, a.z);
     g.rotation.y = a.rotY;
     g.scale.setScalar(1.5);
