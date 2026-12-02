@@ -17,6 +17,7 @@ export const apps = [
     url: 'https://fapiaohe.wayne-apps.online',
     description: '发票归档与报销追踪。数电票解析、多用户账本、附件留档。',
     actionLabel: '打开发票盒',
+    placeId: 'tax',            // 岛上的落点
     since: '2026-11',
   },
   {
@@ -26,6 +27,7 @@ export const apps = [
     url: null,
     description: '术数排盘与可视化，从旧祠推门入盘。',
     actionLabel: '推门入盘',
+    placeId: 'shrine',
     statusNote: '筹备中，开张后可以在旧祠推门入盘',
   },
 ];
@@ -67,6 +69,12 @@ export const places = [
     accessibleLabel: '茶馆，尚未配置应用',
   },
   {
+    id: 'shrine', title: '海岬旧祠', kind: 'heritage', appId: 'ming',
+    districtId: 'heritage-cape', plotId: 'shrine-existing',
+    interactionParts: ['shrine', 'torii', 'statue', 'starstone'],
+    accessibleLabel: '海岬旧祠，ming，筹备中',
+  },
+  {
     id: 'bath', title: '澡堂', kind: 'space', appId: null,
     districtId: 'village', plotId: 'bath-old',
     note: '旧地标。海岬旧祠建成后这里退役，旧深链会迁到 shrine。',
@@ -86,6 +94,7 @@ export const plots = [
   { id: 'hall-highland',    districtId: 'village', state: 'occupied', placeId: 'hall' },
   { id: 'tea-edge',         districtId: 'village', state: 'occupied', placeId: 'tea' },
   { id: 'bath-old',         districtId: 'village', state: 'occupied', placeId: 'bath' },
+  { id: 'shrine-existing',  districtId: 'heritage-cape', state: 'occupied', placeId: 'shrine' },
   {
     id: 'village-edge-reserve', districtId: 'village', state: 'reserved-natural', placeId: null,
     requires: ['灰盒测量', '避开保护区', '主机位遮挡检查', '确定服务状态与 URL', '独立建筑美术'],

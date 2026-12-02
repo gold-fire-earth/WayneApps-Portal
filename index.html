@@ -83,6 +83,10 @@
   .app-row a.name:hover{color:var(--sea)}
   .app-row .state{font-size:13px;color:#3E6953;white-space:nowrap}
   .app-row .state.planned{color:var(--muted)}
+  .app-row .row-right{display:flex;align-items:center;gap:16px;white-space:nowrap}
+  .app-row .look{background:none;border:1px solid var(--line);border-radius:6px;
+    padding:7px 13px;font-size:12.5px;color:var(--sea);cursor:pointer}
+  .app-row .look:hover{border-color:var(--sea);background:rgba(36,88,79,.06)}
   .app-row .disabled{color:var(--muted);cursor:default}
 
   footer{max-width:1240px;margin:0 auto;padding:0 56px 52px;font-size:13px;color:var(--muted)}
@@ -262,10 +266,28 @@
       name.className = 'name' + (live ? '' : ' disabled');
       if (live) { name.href = app.url; name.target = '_blank'; name.rel = 'noopener'; }
       name.innerHTML = app.name + '<small>' + app.description + '</small>';
+      var right = document.createElement('div');
+      right.className = 'row-right';
       var state = document.createElement('span');
       state.className = 'state' + (live ? '' : ' planned');
       state.textContent = live ? '营业中' : (app.statusNote || '筹备中');
-      row.appendChild(name); row.appendChild(state);
+      right.appendChild(state);
+      if (app.placeId) {
+        var look = document.createElement('button');
+        look.className = 'look';
+        look.type = 'button';
+        look.textContent = '在岛上看看';
+        look.addEventListener('click', function () {
+          enter().then(function () {
+            // 等 enter() 里的重新取景（resize + refit）跑完，否则镜头会被复位覆盖
+            setTimeout(function () {
+              if (window.islandFocus) window.islandFocus(app.placeId);
+            }, 800);
+          });
+        });
+        right.appendChild(look);
+      }
+      row.appendChild(name); row.appendChild(right);
       list.appendChild(row);
     });
     window.__portalData = data;
@@ -395,7 +417,11 @@
   if (new URLSearchParams(location.search).get('explore') === '1') {
     setTimeout(enter, 350);
   } else if (want) {
-    setTimeout(function () { enter().then(function () { if (window.islandOpen) window.islandOpen(want); }); }, 350);
+    setTimeout(function () {
+      enter().then(function () {
+        setTimeout(function () { if (window.islandOpen) window.islandOpen(want); }, 800);
+      });
+    }, 350);
   }
 
   /* 页面隐藏时停止渲染 */

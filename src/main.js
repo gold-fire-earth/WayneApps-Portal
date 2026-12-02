@@ -416,12 +416,45 @@ window.islandHighlight = (place) => {
 window.islandPlaces = places;
 
 // 深链：?place=<id> 打开对应建筑
-window.islandOpen = (id) => {
+// 把这栋楼框进画面：保留当前视角方向，只移动目标与距离
+let flyToken = null;
+function focusOn(place, done) {
+  const meshes = meshesOf(place);
+  if (!meshes.length) return false;
+  const box = new THREE.Box3();
+  meshes.forEach((m) => box.expandByObject(m));
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const dist = Math.max(size.length() * 1.7, 13);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const toPos = center.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, dist * 0.5, 0));
+
+  const fromT = controls.target.clone();
+  const fromP = camera.position.clone();
+  const t0 = performance.now();
+  const dur = 900;
+  if (flyToken) cancelAnimationFrame(flyToken);
+  (function step() {
+    const k = Math.min((performance.now() - t0) / dur, 1);
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    controls.target.lerpVectors(fromT, center, e);
+    camera.position.lerpVectors(fromP, toPos, e);
+    controls.update();
+    if (k < 1) flyToken = requestAnimationFrame(step);
+    else { flyToken = null; if (done) done(); }
+  })();
+  return true;
+}
+
+window.islandFocus = (id) => {
   const p = places.find((x) => x.id === id);
   if (!p) return false;
+  focusOn(p);
   if (window.islandSelect) window.islandSelect(p);
   return true;
 };
+
+window.islandOpen = (id) => window.islandFocus(id);
 
 // 页面隐藏时停渲染
 let running = true;
