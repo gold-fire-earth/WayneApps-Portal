@@ -288,6 +288,27 @@ export function createDistrict() {
       g.add(rb);
     }
 
+    // 参道石：从鸟居方向一路铺到祠前
+    for (let i = 0; i < 6; i++) {
+      addCyl(g, {
+        rt: 0.5, rb: 0.56, h: 0.1, color: 0xb9b2a2, seg: 7,
+        pos: [-1.1 + i * 0.05, 0.55, 3.6 - i * 0.95], outline: 0.006,
+      });
+    }
+    // 木栅栏：沿参道两侧各三根柱 + 一根横木
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        addCyl(g, {
+          rt: 0.09, rb: 0.11, h: 0.95, color: 0x7d6a4e,
+          pos: [side * 1.5, 1.0, 3.2 - i * 1.25], seg: 6, outline: 0.006,
+        });
+      }
+      addBox(g, {
+        w: 0.07, h: 0.09, d: 2.9, color: 0x8a7554,
+        pos: [side * 1.5, 1.32, 1.95], cast: false, outline: 0.004,
+      });
+    }
+
     // 石灯一对
     for (const dx of [-2.2, 2.4]) {
       addCyl(g, { rt: 0.16, rb: 0.24, h: 1.1, color: 0xb3ab99, pos: [dx, 0.55, 1.5], seg: 6, outline: 0.008 });
