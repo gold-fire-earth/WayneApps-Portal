@@ -1,6 +1,6 @@
 
 import * as THREE from 'three';
-import { addCyl } from './core.js';
+import { addCyl, addBox } from './core.js';
 
 /* ---------------------------------------------------------------- *
  *  晚潮岛 · 地形（高度场）
@@ -324,6 +324,56 @@ export function createTerrain() {
     group.add(ribbon([[-9, 5], [-2, 7], [5, 7.5], [9.5, 6.5], [13, 4], [16.5, 0], [19.5, -3.5], [21.5, -5.5]], 1.9));
     // 桥 → 码头
     group.add(ribbon([[10, 8], [12, 11], [14, 14]], 1.6));
+  }
+
+  /* ---------- 道具：路灯、长椅、花箱、售货机 ---------- */
+  {
+    const metal = new THREE.MeshStandardMaterial({ color: 0x33403c, roughness: 0.7, metalness: 0.3 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x9d7648, roughness: 0.95 });
+    const lampGlow = new THREE.MeshBasicMaterial({ color: 0xffe6bb });
+
+    // 路灯：沿主路和桥头
+    [[-13, 7], [-8, 4], [-2, 7], [6, 7.6], [12.5, 3.2], [16, -1]].forEach(([x, z]) => {
+      const y = heightAt(x, z);
+      addCyl(group, { rt: 0.07, rb: 0.1, h: 2.4, color: 0x33403c, pos: [x, y + 1.2, z], seg: 8, outline: 0.008 });
+      addBox(group, { w: 0.34, h: 0.1, d: 0.34, color: 0x33403c, pos: [x, y + 2.45, z], outline: 0.006 });
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.26), lampGlow);
+      glow.position.set(x, y + 2.35, z);
+      group.add(glow);
+    });
+
+    // 长椅：巷口与观景点
+    [[-11, 9, 0.5], [-4, 6, -0.3], [14, 1, 0.9]].forEach(([x, z, rot]) => {
+      const y = heightAt(x, z);
+      const g2 = new THREE.Group();
+      g2.position.set(x, y, z);
+      g2.rotation.y = rot;
+      addBox(g2, { w: 1.5, h: 0.09, d: 0.48, color: 0x9d7648, pos: [0, 0.44, 0], rounded: 0.02, outline: 0.006 });
+      addBox(g2, { w: 1.5, h: 0.42, d: 0.08, color: 0x9d7648, pos: [0, 0.66, 0.2], rounded: 0.02, outline: 0.006 });
+      for (const dx of [-0.6, 0.6]) {
+        addBox(g2, { w: 0.08, h: 0.42, d: 0.42, color: 0x33403c, pos: [dx, 0.21, 0], outline: 0.005 });
+      }
+      group.add(g2);
+    });
+
+    // 花箱
+    [[-9.5, 2.5], [-1.5, 3.5], [8, 4.5]].forEach(([x, z]) => {
+      const y = heightAt(x, z);
+      addBox(group, { w: 1.3, h: 0.34, d: 0.6, color: 0xd7d0be, pos: [x, y + 0.17, z], rounded: 0.03, outline: 0.006 });
+      addBox(group, { w: 1.1, h: 0.14, d: 0.44, color: 0x6f9550, pos: [x, y + 0.38, z], cast: false });
+      for (let k = 0; k < 3; k++) {
+        addBox(group, { w: 0.16, h: 0.2, d: 0.16, color: k % 2 ? 0xe8a07a : 0xf0d68a, pos: [x - 0.4 + k * 0.4, y + 0.5, z], cast: false, outline: 0.004 });
+      }
+    });
+
+    // 自动售货机（便利店门口）
+    {
+      const x = -13.2, z = 6.2;
+      const y = heightAt(x, z);
+      addBox(group, { w: 0.9, h: 1.7, d: 0.7, color: 0xe8e4d6, pos: [x, y + 0.85, z], rounded: 0.03, outline: 0.01 });
+      addBox(group, { w: 0.72, h: 1.1, d: 0.06, color: 0x2f6f78, pos: [x, y + 1.05, z - 0.38], cast: false, outline: 0.006 });
+      addBox(group, { w: 0.72, h: 0.16, d: 0.08, color: 0xf5d18a, pos: [x, y + 1.5, z - 0.4], cast: false });
+    }
   }
 
   group.userData.update = () => {};
