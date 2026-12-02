@@ -274,6 +274,7 @@ export function createDistrict() {
     }
 
     const place = { id: 'shrine', title: '海岬旧祠', sub: 'MING' };
+    compact(g);
     tag(g, place);
     group.add(g);
     places.push(place);
@@ -288,6 +289,7 @@ export function createDistrict() {
       addCyl(tg, { rt: 0.16, rb: 0.2, h: 3.0, color: 0xa8432f, pos: [1.3, 1.5, 0], seg: 8, outline: 0.01 });
       addBox(tg, { w: 3.4, h: 0.2, d: 0.28, color: 0xb04a34, pos: [0, 3.05, 0], outline: 0.012 });
       addBox(tg, { w: 2.9, h: 0.16, d: 0.22, color: 0xb04a34, pos: [0, 2.55, 0], outline: 0.01 });
+      compact(tg);
       tag(tg, place);
       group.add(tg);
     }
@@ -302,6 +304,7 @@ export function createDistrict() {
       addBox(sg, { w: 0.36, h: 0.4, d: 0.36, color: 0xa8a08e, pos: [-0.2, 1.15, -0.18], outline: 0.008 });
       addBox(sg, { w: 0.36, h: 0.4, d: 0.36, color: 0xa8a08e, pos: [0.2, 1.15, -0.18], outline: 0.008 });
       addBox(sg, { w: 0.7, h: 0.3, d: 0.6, color: 0x9b9384, pos: [0, 1.42, 0], outline: 0.008 });
+      compact(sg);
       tag(sg, place);
       group.add(sg);
     }
@@ -315,6 +318,7 @@ export function createDistrict() {
       addCyl(sg, { rt: 1.5, rb: 1.7, h: 0.5, color: 0xa9a292, pos: [0, 0.25, 0], seg: 12, outline: 0.014 });
       const disc = addCyl(sg, { rt: 1.25, rb: 1.25, h: 0.12, color: 0x9a9384, pos: [0, 0.56, 0], seg: 20, outline: 0.01 });
       addCyl(sg, { rt: 1.05, rb: 1.05, h: 0.02, color: 0xd8d2c2, pos: [0, 0.63, 0], seg: 20 });
+      compact(sg);
       tag(sg, place);
       group.add(sg);
     }
