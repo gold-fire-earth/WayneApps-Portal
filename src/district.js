@@ -109,6 +109,18 @@ function modernBuilding(spec) {
     g.add(band);
   }
 
+  /* ---- 室内暗示：玻璃后面有台面和背墙，不是空壳 ---- */
+  {
+    const inner = 0xf0e6d2;
+    addBox(g, { w: w * 0.86, h: h * 0.52, d: 0.08, color: 0x6c6558, pos: [0, h * 0.42, -d / 2 + 0.55], cast: false });
+    addBox(g, { w: w * 0.62, h: 0.12, d: 0.5, color: inner, pos: [0, 0.98, -d / 2 + 0.72], cast: false, outline: 0.004 });
+    addBox(g, { w: w * 0.62, h: 0.5, d: 0.12, color: 0x9c9384, pos: [0, 0.7, -d / 2 + 0.95], cast: false, outline: 0.004 });
+    // 天花吊灯的一点暖光
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.06, 0.3), new THREE.MeshBasicMaterial({ color: 0xffe9c4 }));
+    lamp.position.set(0, h * 0.62, -d / 2 + 0.7);
+    g.add(lamp);
+  }
+
   /* ---- 细节：窗框、门斗、台阶、檐口、屋顶设备 ---- */
   const frame = 0xe7e1d2;
   const dark = 0x5c5750;
