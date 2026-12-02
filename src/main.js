@@ -425,9 +425,10 @@ function focusOn(place, done) {
   meshes.forEach((m) => box.expandByObject(m));
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
-  const dist = Math.max(size.length() * 1.7, 13);
-  const dir = camera.position.clone().sub(controls.target).normalize();
-  const toPos = center.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, dist * 0.5, 0));
+  const dist = Math.max(size.length() * 2.1, 16);
+  // 聚焦时压低视角：总览看格局（46°），看单栋要看立面（约 28°）
+  const dir = new THREE.Vector3(-0.52, 0.53, 0.67).normalize();
+  const toPos = center.clone().add(dir.multiplyScalar(dist));
 
   const fromT = controls.target.clone();
   const fromP = camera.position.clone();

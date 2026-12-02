@@ -35,16 +35,64 @@ function modernBuilding(spec) {
   }
   // 暖窗光带：让房子看起来有人用，而不是白盒子
   const warm = new THREE.MeshBasicMaterial({ color: 0xffe2b0 });
+  // 正面：四扇透出暖光的窗，而不是一整条光带
+  for (let i = 0; i < 4; i++) {
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(w * 0.14, h * 0.34, 0.04), warm);
+    pane.position.set(-w * 0.27 + i * (w * 0.18), h * 0.42, -d / 2 - 0.05);
+    g.add(pane);
+  }
   for (const side of [-1, 1]) {
-    const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, h * 0.2, 0.05), warm);
-    band.position.set(0, h * 0.66, side * (d / 2 + 0.03));
+    const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.16, h * 0.22, 0.04), warm);
+    band.position.set(side * (w * 0.28), h * 0.5, side * (d / 2 + 0.03));
     g.add(band);
   }
   for (const side of [-1, 1]) {
-    const band = new THREE.Mesh(new THREE.BoxGeometry(0.05, h * 0.2, d * 0.7), warm);
-    band.position.set(side * (w / 2 + 0.03), h * 0.66, 0);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.04, h * 0.2, d * 0.34), warm);
+    band.position.set(side * (w / 2 + 0.03), h * 0.5, 0);
     g.add(band);
   }
+
+  /* ---- 细节：窗框、门斗、台阶、檐口、屋顶设备 ---- */
+  const frame = 0xe7e1d2;
+  const dark = 0x5c5750;
+
+  // 窗框（正面玻璃四周）
+  const gw = w * 0.72, gh = h * 0.52, gy = h * 0.42, gz = -d / 2 - 0.04;
+  addBox(g, { w: gw + 0.16, h: 0.1, d: 0.08, color: frame, pos: [0, gy + gh / 2 + 0.05, gz], cast: false });
+  addBox(g, { w: gw + 0.16, h: 0.1, d: 0.08, color: frame, pos: [0, gy - gh / 2 - 0.05, gz], cast: false });
+  for (let i = 0; i <= 3; i++) {
+    addBox(g, { w: 0.07, h: gh, d: 0.08, color: frame, pos: [-gw / 2 + i * (gw / 3), gy, gz], cast: false });
+  }
+
+  // 入口门斗：挑板 + 两根柱子
+  addBox(g, { w: 1.9, h: 0.12, d: 1.15, color: frame, pos: [0, h * 0.62, -d / 2 - 0.6], outline: 0.008 });
+  for (const dx of [-0.8, 0.8]) {
+    addBox(g, { w: 0.09, h: h * 0.62, d: 0.09, color: dark, pos: [dx, h * 0.31, -d / 2 - 1.08], outline: 0.005 });
+  }
+  // 三级台阶
+  for (let i = 0; i < 3; i++) {
+    addBox(g, {
+      w: 1.7 - i * 0.12, h: 0.12, d: 0.34, color: 0xcfc8b6,
+      pos: [0, 0.06 + i * 0.11, -d / 2 - 0.28 - (2 - i) * 0.3], rounded: 0.02, outline: 0.005,
+    });
+  }
+
+  // 檐口：一圈略深的收边
+  addBox(g, { w: w + 0.56, h: 0.07, d: d + 0.56, color: dark, pos: [0, h + 0.03, 0], cast: false });
+
+  // 屋顶设备：空调外机 + 检修口
+  addBox(g, { w: 0.8, h: 0.42, d: 0.6, color: 0xb9b3a4, pos: [w * 0.22, h + 0.32, d * 0.12], outline: 0.006 });
+  addBox(g, { w: 0.5, h: 0.18, d: 0.5, color: 0xc9c3b3, pos: [-w * 0.2, h + 0.2, -d * 0.15], outline: 0.005 });
+
+  // 侧墙小窗
+  for (const side of [-1, 1]) {
+    addBox(g, { w: 0.06, h: 0.7, d: 0.9, color: 0x9fb6c4, pos: [side * (w / 2 + 0.03), h * 0.45, d * 0.12], cast: false, outline: 0.005 });
+  }
+
+  // 门口花池
+  addBox(g, { w: 1.2, h: 0.3, d: 0.5, color: 0xd7d0be, pos: [w * 0.42, 0.15, -d / 2 - 0.5], rounded: 0.03, outline: 0.006 });
+  addBox(g, { w: 1.0, h: 0.12, d: 0.36, color: 0x6f9550, pos: [w * 0.42, 0.34, -d / 2 - 0.5], cast: false });
+
   return g;
 }
 
