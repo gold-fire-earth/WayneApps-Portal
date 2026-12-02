@@ -80,6 +80,9 @@ export function createTerrain() {
     if (!batches.has(mat)) batches.set(mat, []);
     batches.get(mat).push(g2);
   }
+  const sway = [];            // 随风轻摆的树冠
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   function flushBatches() {
     batches.forEach((geoms, mat) => {
       const merged = mergeGeometries(geoms, false);
@@ -276,6 +279,7 @@ export function createTerrain() {
       crown.position.set(x + (k - 1) * 0.4 * s, y + 1.35 * s + k * 0.26, z + (k - 1) * 0.18);
       crown.castShadow = true;
       group.add(crown);
+      sway.push({ obj: crown, base: crown.position.clone(), phase: Math.random() * 6.28, amp: 0.045 + k * 0.015 });
     }
   });
 
@@ -435,9 +439,19 @@ export function createTerrain() {
   return {
     group,
     update: (t) => {
-      if (!shimmer) return;
-      shimmer.material.map.offset.x = (t * 0.008) % 1;
-      shimmer.material.map.offset.y = (t * 0.0045) % 1;
+      if (shimmer) {
+        shimmer.material.map.offset.x = (t * 0.008) % 1;
+        shimmer.material.map.offset.y = (t * 0.0045) % 1;
+      }
+      // 风：树冠按各自的相位轻摆，减少动态偏好时不动
+      if (!reduced) {
+        for (let i = 0; i < sway.length; i++) {
+          const s = sway[i];
+          const w = Math.sin(t * 1.1 + s.phase) + 0.4 * Math.sin(t * 2.3 + s.phase * 1.7);
+          s.obj.position.x = s.base.x + w * s.amp;
+          s.obj.position.z = s.base.z + w * s.amp * 0.6;
+        }
+      }
     },
   };
 }
