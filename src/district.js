@@ -1,0 +1,208 @@
+
+import * as THREE from 'three';
+import { PALETTE, addBox, addCyl, addSphere, addTexturedPlane, signTexture, toon, basic } from './core.js';
+import { ANCHORS } from './terrain.js';
+
+/* ---------------------------------------------------------------- *
+ *  晚潮岛 · 建筑与地标
+ *
+ *  只认 terrain.js 导出的 ANCHORS，不自己猜高度。
+ *  每个可选中对象都挂 userData.place，与 data/portal.js 的 placeId 对齐。
+ * ---------------------------------------------------------------- */
+
+const GLASS = () => new THREE.MeshPhysicalMaterial({
+  color: 0xbfe0e6, roughness: 0.08, metalness: 0, transparent: true,
+  opacity: 0.42, transmission: 0.35, thickness: 0.2, envMapIntensity: 1.1,
+});
+
+function tag(group, place) {
+  group.traverse((o) => { if (o.isMesh) o.userData.place = place; });
+  return group;
+}
+
+/* 现代体量：白墙 + 玻璃 + 木格栅 + 平屋顶 */
+function modernBuilding(spec) {
+  const { w = 4, h = 3, d = 3.4, body = 0xf3efe4, roof = 0xd9d3c4, wood = 0xb2895c } = spec;
+  const g = new THREE.Group();
+  addBox(g, { w, h, d, color: body, pos: [0, h / 2, 0], rounded: 0.05, outline: 0.014 });
+  addBox(g, { w: w + 0.5, h: 0.22, d: d + 0.5, color: roof, pos: [0, h + 0.11, 0], rounded: 0.03, outline: 0.01 });
+  // 正面玻璃与门
+  addBox(g, { w: w * 0.72, h: h * 0.52, d: 0.06, mat: GLASS(), pos: [0, h * 0.42, -d / 2 - 0.03], cast: false, outline: 0.006 });
+  addBox(g, { w: 1.0, h: h * 0.62, d: 0.07, color: 0x3d4f5e, pos: [0, h * 0.31, -d / 2 - 0.05], outline: 0.006 });
+  // 木格栅
+  for (let i = 0; i < 6; i++) {
+    addBox(g, { w: 0.08, h: h * 0.9, d: 0.06, color: wood, pos: [-w * 0.42 + i * (w * 0.84 / 5), h * 0.48, -d / 2 - 0.08], cast: false, outline: 0.004 });
+  }
+  // 暖窗光带：让房子看起来有人用，而不是白盒子
+  const warm = new THREE.MeshBasicMaterial({ color: 0xffe2b0 });
+  for (const side of [-1, 1]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, h * 0.2, 0.05), warm);
+    band.position.set(0, h * 0.66, side * (d / 2 + 0.03));
+    g.add(band);
+  }
+  for (const side of [-1, 1]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.05, h * 0.2, d * 0.7), warm);
+    band.position.set(side * (w / 2 + 0.03), h * 0.66, 0);
+    g.add(band);
+  }
+  return g;
+}
+
+export function createDistrict() {
+  const group = new THREE.Group();
+  group.name = 'district';
+  const places = [];
+
+  /* ---------------- 税务事务所（港湾） ---------------- */
+  {
+    const a = ANCHORS.tax;
+    const g = modernBuilding({ w: 4.4, h: 3.0, d: 3.4, body: 0xf6f2e7, roof: 0xded8c9 });
+    g.position.set(a.x, a.y, a.z);
+    g.rotation.y = a.rotY;
+    g.scale.setScalar(1.55);
+    const tex = signTexture({ width: 700, height: 170, bg: '#f6f2e7', fg: '#3a4a44',
+      title: '税务事务所', subtitle: 'TAX OFFICE', titleSize: 76, subtitleSize: 24, variant: 'plain' });
+    addTexturedPlane(g, { w: 2.4, h: 0.58, tex, pos: [0, 2.35, -1.78], rot: [0, Math.PI, 0] });
+    const place = { id: 'tax', title: '税务事务所', sub: 'TAX OFFICE' };
+    tag(g, place);
+    group.add(g);
+    places.push(place);
+  }
+
+  /* ---------------- 诊所（台地） ---------------- */
+  {
+    const a = ANCHORS.clinic;
+    const g = modernBuilding({ w: 3.6, h: 2.8, d: 3.0, body: 0xf2f4ee, roof: 0xd5d9cd, wood: 0x9fb6a8 });
+    g.position.set(a.x, a.y, a.z);
+    g.rotation.y = a.rotY;
+    g.scale.setScalar(1.4);
+    addBox(g, { w: 0.5, h: 0.14, d: 0.06, color: 0x4e8f6a, pos: [0.9, 2.05, -1.55], cast: false });
+    addBox(g, { w: 0.14, h: 0.5, d: 0.06, color: 0x4e8f6a, pos: [0.9, 2.05, -1.55], cast: false });
+    const place = { id: 'clinic', title: '诊所', sub: 'CLINIC' };
+    tag(g, place);
+    group.add(g);
+    places.push(place);
+  }
+
+  /* ---------------- 公共会馆（高地） ---------------- */
+  {
+    const a = ANCHORS.hall;
+    const g = modernBuilding({ w: 6.4, h: 3.6, d: 4.6, body: 0xf0e9d8, roof: 0x6f7d6a, wood: 0x9c7448 });
+    g.position.set(a.x, a.y, a.z);
+    g.rotation.y = a.rotY;
+    g.scale.setScalar(1.5);
+    // 更宽的木格栅檐
+    addBox(g, { w: 7.4, h: 0.18, d: 5.6, color: 0x7d6a4e, pos: [0, 3.62, 0], outline: 0.01 });
+    const place = { id: 'hall', title: '公共会馆', sub: 'HALL' };
+    tag(g, place);
+    group.add(g);
+    places.push(place);
+  }
+
+  /* ---------------- 海岬旧祠（古迹组） ---------------- */
+  {
+    const a = ANCHORS.shrine;
+    const g = new THREE.Group();
+    g.position.set(a.x, a.y, a.z);
+    g.rotation.y = a.rotY;
+    g.scale.setScalar(1.25);
+
+    // 石台基
+    addCyl(g, { rt: 3.4, rb: 3.8, h: 0.5, color: 0xb9b2a2, pos: [0, 0.25, 0], seg: 10, outline: 0.02 });
+    // 祠身
+    addBox(g, { w: 3.0, h: 2.2, d: 2.4, color: 0x8d6f4f, pos: [0, 1.6, 0], rounded: 0.03, outline: 0.016 });
+    addBox(g, { w: 1.4, h: 1.6, d: 0.08, color: 0x4a3a2a, pos: [0, 1.4, -1.22], outline: 0.008 });
+    // 双重屋檐（风化木瓦）
+    addBox(g, { w: 3.9, h: 0.18, d: 3.3, color: 0x4b463c, pos: [0, 2.78, 0], outline: 0.012 });
+    addBox(g, { w: 3.2, h: 0.16, d: 2.7, color: 0x555045, pos: [0, 3.12, 0], outline: 0.01 });
+    addBox(g, { w: 1.6, h: 0.5, d: 1.3, color: 0x4b463c, pos: [0, 3.42, 0], outline: 0.01 });
+    // 石灯
+    addCyl(g, { rt: 0.16, rb: 0.22, h: 1.0, color: 0xb3ab99, pos: [2.6, 1.0, -1.2], seg: 6, outline: 0.008 });
+    addBox(g, { w: 0.6, h: 0.5, d: 0.6, color: 0xb3ab99, pos: [2.6, 1.65, -1.2], outline: 0.008 });
+
+    const place = { id: 'shrine', title: '海岬旧祠', sub: 'MING' };
+    tag(g, place);
+    group.add(g);
+    places.push(place);
+
+    // 鸟居
+    {
+      const t = ANCHORS.torii;
+      const tg = new THREE.Group();
+      tg.position.set(t.x, t.y, t.z);
+      tg.rotation.y = t.rotY;
+      addCyl(tg, { rt: 0.16, rb: 0.2, h: 3.0, color: 0xa8432f, pos: [-1.3, 1.5, 0], seg: 8, outline: 0.01 });
+      addCyl(tg, { rt: 0.16, rb: 0.2, h: 3.0, color: 0xa8432f, pos: [1.3, 1.5, 0], seg: 8, outline: 0.01 });
+      addBox(tg, { w: 3.4, h: 0.2, d: 0.28, color: 0xb04a34, pos: [0, 3.05, 0], outline: 0.012 });
+      addBox(tg, { w: 2.9, h: 0.16, d: 0.22, color: 0xb04a34, pos: [0, 2.55, 0], outline: 0.01 });
+      tag(tg, place);
+      group.add(tg);
+    }
+
+    // 守护石像
+    {
+      const s = ANCHORS.statue;
+      const sg = new THREE.Group();
+      sg.position.set(s.x, s.y, s.z);
+      sg.rotation.y = s.rotY;
+      addBox(sg, { w: 0.9, h: 1.0, d: 0.8, color: 0xa8a08e, pos: [0, 0.5, 0], outline: 0.01 });
+      addBox(sg, { w: 0.36, h: 0.4, d: 0.36, color: 0xa8a08e, pos: [-0.2, 1.15, -0.18], outline: 0.008 });
+      addBox(sg, { w: 0.36, h: 0.4, d: 0.36, color: 0xa8a08e, pos: [0.2, 1.15, -0.18], outline: 0.008 });
+      addBox(sg, { w: 0.7, h: 0.3, d: 0.6, color: 0x9b9384, pos: [0, 1.42, 0], outline: 0.008 });
+      tag(sg, place);
+      group.add(sg);
+    }
+
+    // 星盘石台
+    {
+      const st = ANCHORS.starstone;
+      const sg = new THREE.Group();
+      sg.position.set(st.x, st.y, st.z);
+      sg.rotation.y = st.rotY;
+      addCyl(sg, { rt: 1.5, rb: 1.7, h: 0.5, color: 0xa9a292, pos: [0, 0.25, 0], seg: 12, outline: 0.014 });
+      const disc = addCyl(sg, { rt: 1.25, rb: 1.25, h: 0.12, color: 0x9a9384, pos: [0, 0.56, 0], seg: 20, outline: 0.01 });
+      addCyl(sg, { rt: 1.05, rb: 1.05, h: 0.02, color: 0xd8d2c2, pos: [0, 0.63, 0], seg: 20 });
+      tag(sg, place);
+      group.add(sg);
+    }
+  }
+
+  /* ---------------- 小桥（跨海汊） ---------------- */
+  {
+    const a = ANCHORS.bridge;
+    const g = new THREE.Group();
+    g.position.set(a.x, 2.4, a.z);
+    for (let i = 0; i < 11; i++) {
+      const t = i / 10;
+      const y = Math.sin(Math.PI * t) * 1.0;
+      addBox(g, { w: 0.42, h: 0.12, d: 4.2, color: 0xb08c5e, pos: [-2.2 + i * 0.44, y, 0], rounded: 0.02, outline: 0.006 });
+    }
+    for (const dz of [-1.9, 1.9]) {
+      for (let i = 0; i <= 4; i++) {
+        const x = -2.2 + i * 1.1;
+        const y = Math.sin(Math.PI * (i / 4)) * 1.0;
+        addBox(g, { w: 0.1, h: 0.9, d: 0.1, color: 0x8d6b46, pos: [x, y + 0.5, dz], outline: 0.005 });
+      }
+      addBox(g, { w: 4.6, h: 0.09, d: 0.09, color: 0x8d6b46, pos: [0, 1.05, dz], outline: 0.005 });
+    }
+    group.add(g);
+  }
+
+  /* ---------------- 码头与船 ---------------- */
+  {
+    const a = ANCHORS.dock;
+    const g = new THREE.Group();
+    g.position.set(a.x, 0.2, a.z);
+    g.rotation.y = a.rotY;
+    addBox(g, { w: 4.2, h: 0.2, d: 2.6, color: 0xbb9a68, pos: [0, 0.6, 0], rounded: 0.02, outline: 0.01 });
+    for (const [dx, dz] of [[-1.8, -1.05], [1.8, -1.05], [-1.8, 1.05], [1.8, 1.05]]) {
+      addCyl(g, { rt: 0.12, rb: 0.14, h: 1.6, color: 0x8d6b46, pos: [dx, 0.0, dz], seg: 8, outline: 0.008 });
+    }
+    // 小船
+    addBox(g, { w: 1.3, h: 0.42, d: 3.0, color: 0xf2f0e6, pos: [0.2, 0.35, 2.4], rounded: 0.18, outline: 0.008 });
+    addBox(g, { w: 0.9, h: 0.34, d: 1.0, color: 0xe6e2d4, pos: [0.2, 0.6, 2.2], rounded: 0.1, outline: 0.006 });
+    group.add(g);
+  }
+
+  return { group, places, update: () => {} };
+}

@@ -383,6 +383,13 @@
     shop.hidden = false;
   };
 
+  /* 出图用：?clean=1 隐藏所有 HUD，只留三维画面 */
+  if (new URLSearchParams(location.search).get('clean') === '1') {
+    var st = document.createElement('style');
+    st.textContent = '.hud,.tip,.boot{display:none !important}';
+    document.head.appendChild(st);
+  }
+
   /* 深链：?place=tax（兼容旧别名） */
   var want = new URLSearchParams(location.search).get('place');
   if (new URLSearchParams(location.search).get('explore') === '1') {

@@ -10,6 +10,7 @@ import { ToonOutlinePass } from './outline.js';
 
 import { PALETTE, LAYOUT, setMaxAnisotropy, canvasTexture } from './core.js';
 import { createTerrain, ANCHORS } from './terrain.js';
+import { createDistrict } from './district.js';
 import { createKonbini } from './konbini.js';
 import { createEnvironment } from './environment.js';
 import { createStreet } from './street.js';
@@ -233,8 +234,8 @@ konbini.group.rotation.y = ANCHORS.konbini.rotY;
 content.add(konbini.group);
 
 // 东南角的新街区用绝对世界坐标，放在 scene 上（不跟随位移）
-// 新地形上的建筑由 district.js 生成（下一步）
-const shops = { update: () => {}, group: new THREE.Group(), places: [] };
+// 新地形上的建筑、旧祠、桥与码头
+const shops = createDistrict();
 scene.add(shops.group);
 
 /* ----------------------------- framing ------------------------------ */
