@@ -277,6 +277,7 @@
         look.className = 'look';
         look.type = 'button';
         look.textContent = '在岛上看看';
+        look.setAttribute('aria-label', '在岛上看看 ' + app.name + ' 的位置');
         look.addEventListener('click', function () {
           enter().then(function () {
             // 等 enter() 里的重新取景（resize + refit）跑完，否则镜头会被复位覆盖

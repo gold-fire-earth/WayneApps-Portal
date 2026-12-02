@@ -194,6 +194,26 @@ export function createDistrict() {
     addCyl(g, { rt: 0.16, rb: 0.22, h: 1.0, color: 0xb3ab99, pos: [2.6, 1.0, -1.2], seg: 6, outline: 0.008 });
     addBox(g, { w: 0.6, h: 0.5, d: 0.6, color: 0xb3ab99, pos: [2.6, 1.65, -1.2], outline: 0.008 });
 
+    // 风化：柱身深色水痕、檐下阴影、歪一点点的瓦
+    const weathered = 0x6b5a44;
+    for (const dx of [-1.35, 1.35]) {
+      addBox(g, { w: 0.18, h: 1.9, d: 0.05, color: weathered, pos: [dx, 1.6, -1.21], cast: false, outline: 0.004 });
+    }
+    addBox(g, { w: 2.6, h: 0.12, d: 0.06, color: 0x3f3a31, pos: [0, 2.5, -1.22], cast: false });
+    // 瓦面微微歪斜，别像新做的
+    g.children.forEach((c) => {
+      if (c.position.y > 2.6 && c.position.y < 3.3) c.rotation.z += (Math.random() - 0.5) * 0.03;
+    });
+    // 散落的旧石
+    for (let i = 0; i < 4; i++) {
+      const rb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 + Math.random() * 0.2, 0),
+        new THREE.MeshStandardMaterial({ color: 0x9a9384, roughness: 1, flatShading: true }));
+      rb.position.set((Math.random() - 0.5) * 5, 0.62, (Math.random() - 0.5) * 5);
+      rb.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      rb.castShadow = true;
+      g.add(rb);
+    }
+
     // 石灯一对
     for (const dx of [-2.2, 2.4]) {
       addCyl(g, { rt: 0.16, rb: 0.24, h: 1.1, color: 0xb3ab99, pos: [dx, 0.55, 1.5], seg: 6, outline: 0.008 });
