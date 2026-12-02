@@ -149,7 +149,10 @@
     nav{gap:16px;font-size:13px}
     nav a.register{padding:8px 12px}
     main{padding:4px 20px 0}
-    .hero{grid-template-columns:1fr;gap:18px;padding:10px 0 26px}
+    .hero{display:flex;flex-direction:column;gap:18px;padding:10px 0 26px}
+    /* 让 .intro 里的子元素变成 .hero 的直接子项，好让 order 生效：
+       按设计文档的顺序 —— 短介绍 → 整岛预览 → 主按钮 → 目录 */
+    .intro{display:contents}
     .portrait{display:none}
     .signature{order:1}
     h1{order:2;font-size:32px}

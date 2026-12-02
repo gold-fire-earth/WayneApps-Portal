@@ -39,13 +39,14 @@ index.html          首页（海边来信版式）+ 岛内容器
 data/               门户数据：apps / places / districts / plots
 src/                三维场景（原生 ES modules，无构建）
   core.js           调色板、材质、几何辅助、招牌贴图
-  base.js           岛体：地形、岸线、海面
-  environment.js    天空、光照、远景、灯塔
-  street.js         道路、码头、电线杆、路灯
-  props.js          道具：售货机、垃圾桶、自行车、长椅
-  konbini.js        便利店（细节最丰富的资产，保留）
-  blocks.js         其余建筑（参数化）
-  main.js           组装、相机、拾取、交互
+  terrain.js        地形：高度场、岩岸、沙滩、海汊、海面与泡沫、路径、植被、道具
+  district.js       建筑与地标：税务所 / 诊所 / 会馆 / 旧祠组 / 桥 / 码头
+  konbini.js        便利店（细节基准，原模型保留）
+  environment.js    天空、光照（天球在圆形岛模式下关闭）
+  main.js           组装、相机取景、拾取、聚焦、性能面板
+  outline.js        描边后处理
+  base.js / blocks.js / street.js / props.js
+                    旧方形底座时期的模块，当前未挂载，留待清理
 vendor/             Three.js 0.170 + addons
 id/                 统一身份服务（见 id/README.md）
 island-preview.jpg  首页预览图（从真实场景导出）
@@ -126,7 +127,7 @@ plots      地块容量、占用、保护区约束
 ## 八、已知问题（待修）
 
 - `index.html` 首次进入时给 `#stage` 设内联 `display:block`，退出只移除 body class → 3D 仍遮住首页
-- 动态加载 `src/main.js` 没有 error handler，`waitReady` 无限轮询
+- ~~动态加载 `src/main.js` 没有 error handler~~ **已修**：改为 `window.islandBoot` Promise + 超时 + 错误页 + 重试
 - 返回首页/页面隐藏时没有停止渲染与清理
 - 便利店在 `pickTargets` 内，但高亮 `meshesOf` 只遍历 `shops.group`
 - 原始 click 直接拾取，拖动结束会误触；WASD 未限制在岛内与非输入焦点
