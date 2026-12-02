@@ -88,7 +88,7 @@ export function createTerrain() {
     let c;
     if (h < -0.25) c = cSeabed.clone();      // 水下部分压成海底色，别透出方形网格
     else if (h < 0.05) c = cSandWet.clone();
-    else if (h < 0.55) c = cSandDry.clone();
+    else if (h < 0.72) c = cSandDry.clone();
     else if (slope > 0.45) c = (rnd() > 0.5 ? cRock : cRockDark).clone();
     else c = cGrass.clone().lerp(cGrassDeep, Math.min(h / 7, 1) * 0.6 + rnd() * 0.25);
     const shade = 0.94 + rnd() * 0.12;
@@ -167,7 +167,9 @@ export function createTerrain() {
 
   const leafA = new THREE.MeshStandardMaterial({ color: 0x5e8f4e, roughness: 1, flatShading: true });
   const leafB = new THREE.MeshStandardMaterial({ color: 0x6f9c58, roughness: 1, flatShading: true });
-  [[-19, -9], [-8, -16], [1, -6], [-13, 9], [12, -12], [19, 4], [-4, 14]].forEach(([x, z], i) => {
+  [[-19, -9], [-8, -16], [1, -6], [-13, 9], [12, -12], [19, 4], [-4, 14],
+   [-24, -2], [-11, -4], [-6, -20], [-21, -14], [6, -16], [8, 1], [-18, 12],
+   [16, -8], [13, 8], [3, -2]].forEach(([x, z], i) => {
     const y = heightAt(x, z);
     const s = 0.9 + (i % 3) * 0.25;
     const trunk = addCyl(group, { rt: 0.14 * s, rb: 0.2 * s, h: 1.4 * s, color: 0x6b5236, pos: [x, y + 0.7 * s, z], seg: 8, outline: 0.01 });
@@ -179,6 +181,24 @@ export function createTerrain() {
       group.add(crown);
     }
   });
+
+  /* ---------- 灌木：填补林下的空 ---------- */
+  const bushMat = new THREE.MeshStandardMaterial({ color: 0x5d8a4c, roughness: 1, flatShading: true });
+  for (let i = 0; i < 90; i++) {
+    const x = (rnd() - 0.5) * 58, z = (rnd() - 0.5) * 58;
+    const h = heightAt(x, z);
+    if (h < 0.75) continue;
+    const slope = Math.hypot(heightAt(x + 1.2, z) - heightAt(x - 1.2, z),
+                             heightAt(x, z + 1.2) - heightAt(x, z - 1.2)) / 2.4;
+    if (slope > 0.5) continue;
+    const s = 0.34 + rnd() * 0.5;
+    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), bushMat);
+    bush.position.set(x, h + s * 0.55, z);
+    bush.scale.y = 0.7;
+    bush.rotation.y = rnd() * 3;
+    bush.castShadow = true;
+    group.add(bush);
+  }
 
   /* ---------- 石阶：低台地到中部台地 ---------- */
   const stepMat = new THREE.MeshStandardMaterial({ color: 0xc0b8a6, roughness: 1 });

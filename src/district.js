@@ -168,6 +168,26 @@ export function createDistrict() {
     addCyl(g, { rt: 0.16, rb: 0.22, h: 1.0, color: 0xb3ab99, pos: [2.6, 1.0, -1.2], seg: 6, outline: 0.008 });
     addBox(g, { w: 0.6, h: 0.5, d: 0.6, color: 0xb3ab99, pos: [2.6, 1.65, -1.2], outline: 0.008 });
 
+    // 石灯一对
+    for (const dx of [-2.2, 2.4]) {
+      addCyl(g, { rt: 0.16, rb: 0.24, h: 1.1, color: 0xb3ab99, pos: [dx, 0.55, 1.5], seg: 6, outline: 0.008 });
+      addBox(g, { w: 0.52, h: 0.42, d: 0.52, color: 0xc0b8a4, pos: [dx, 1.3, 1.5], outline: 0.008 });
+      addCyl(g, { rt: 0, rb: 0.42, h: 0.3, seg: 4, color: 0x9a9384, pos: [dx, 1.65, 1.5], rot: [0, Math.PI / 4, 0], outline: 0.006 });
+    }
+    // 低石栏
+    for (let i = 0; i < 7; i++) {
+      const a2 = -1.0 + i * 0.34;
+      addBox(g, { w: 0.5, h: 0.42, d: 0.24, color: 0xa9a292, pos: [Math.cos(a2) * 3.6, 0.55, Math.sin(a2) * 3.6], outline: 0.006 });
+    }
+    // 苔藓与碎石
+    const mossMat = new THREE.MeshStandardMaterial({ color: 0x5c7d47, roughness: 1 });
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(0.5 + Math.random() * 0.6, 8), mossMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set((Math.random() - 0.5) * 5, 0.52, (Math.random() - 0.5) * 5);
+      g.add(m);
+    }
+
     const place = { id: 'shrine', title: '海岬旧祠', sub: 'MING' };
     tag(g, place);
     group.add(g);
