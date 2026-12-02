@@ -62,6 +62,26 @@ function modernBuilding(spec) {
   const g = new THREE.Group();
   addBox(g, { w, h, d, color: body, pos: [0, h / 2, 0], rounded: 0.05, outline: 0.014 });
   addBox(g, { w: w + 0.5, h: 0.22, d: d + 0.5, color: roof, pos: [0, h + 0.11, 0], rounded: 0.03, outline: 0.01 });
+
+  // 屋面：女儿墙 + 瓦楞/接缝 + 滴水檐口
+  {
+    const rw = w + 0.5, rd = d + 0.5, ry = h + 0.22;
+    const parapet = 0xcfc8b6;
+    // 女儿墙（四周矮墙）
+    addBox(g, { w: rw, h: 0.26, d: 0.14, color: parapet, pos: [0, ry + 0.1, -rd / 2 + 0.07], cast: false, outline: 0.006 });
+    addBox(g, { w: rw, h: 0.26, d: 0.14, color: parapet, pos: [0, ry + 0.1, rd / 2 - 0.07], cast: false, outline: 0.006 });
+    addBox(g, { w: 0.14, h: 0.26, d: rd, color: parapet, pos: [-rw / 2 + 0.07, ry + 0.1, 0], cast: false, outline: 0.006 });
+    addBox(g, { w: 0.14, h: 0.26, d: rd, color: parapet, pos: [rw / 2 - 0.07, ry + 0.1, 0], cast: false, outline: 0.006 });
+    // 屋面接缝：深色细线，沿进深方向排开
+    for (let i = 0; i < 7; i++) {
+      addBox(g, {
+        w: 0.045, h: 0.03, d: rd - 0.5, color: 0xb4ad9c,
+        pos: [-rw * 0.4 + i * (rw * 0.8 / 6), ry + 0.03, 0], cast: false,
+      });
+    }
+    // 滴水檐：比屋面板再出一小圈的薄边
+    addBox(g, { w: rw + 0.16, h: 0.05, d: rd + 0.16, color: 0xa8a08e, pos: [0, h + 0.02, 0], cast: false });
+  }
   // 正面玻璃与门
   addBox(g, { w: w * 0.72, h: h * 0.52, d: 0.06, mat: GLASS(), pos: [0, h * 0.42, -d / 2 - 0.03], cast: false, outline: 0.006 });
   addBox(g, { w: 1.0, h: h * 0.62, d: 0.07, color: 0x3d4f5e, pos: [0, h * 0.31, -d / 2 - 0.05], outline: 0.006 });
