@@ -39,7 +39,8 @@ scene.fog = new THREE.FogExp2(0x8b97ae, 0.0042);
 
 // 注意：宽高比必须取画布容器，不是 window —— 封面模式下画布只占屏幕右侧一块
 const camera = new THREE.PerspectiveCamera(34.5, app.clientWidth / app.clientHeight, 0.1, 180);
-const HERO = new THREE.Vector3(-16.0, 10.0, 28.0);
+// 俯角约 46°，和改造文档要求的 50–55° 接近；再高就看不清建筑立面了
+const HERO = new THREE.Vector3(-15.0, 31.0, 26.0);
 const HERO_TARGET = new THREE.Vector3(0.0, 1.65, 0.1);
 camera.position.copy(HERO);
 
@@ -263,7 +264,7 @@ function fitHero(fill = 0.92) {
   // 岛在平面上近似圆形，用"半径 + 视野"直接算距离，比投影迭代稳
   // 地形网格是 96×96 的方图，但真正露出水面只有中间一块：
   // 取景半径要按"岛"来算，不能按网格来算
-  const radius = Math.min(0.5 * Math.max(size.x, size.z), 34);
+  const radius = Math.min(0.5 * Math.max(size.x, size.z), 31);
   const dir = HERO.clone().sub(HERO_TARGET).normalize();
   const target = new THREE.Vector3(center.x, 0.4, center.z);
   const vFov = (camera.fov * Math.PI) / 180;

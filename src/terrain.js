@@ -109,7 +109,7 @@ export function createTerrain() {
   const sea = new THREE.Mesh(
     new THREE.CircleGeometry(340, 96),
     new THREE.MeshStandardMaterial({
-      color: 0x2f8098, roughness: 0.14, metalness: 0.4,
+      color: 0x3aa8bb, roughness: 0.35, metalness: 0.12,
     })
   );
   sea.rotation.x = -Math.PI / 2;
@@ -189,6 +189,83 @@ export function createTerrain() {
     st.rotation.y = -0.5;
     st.castShadow = true; st.receiveShadow = true;
     group.add(st);
+  }
+
+  /* ---------- 岩壁：沿海岸线堆石块，前侧沙滩留空 ---------- */
+  {
+    const cliffMat = new THREE.MeshStandardMaterial({ color: 0x9d968a, roughness: 1, flatShading: true });
+    const cliffDark = new THREE.MeshStandardMaterial({ color: 0x807a6f, roughness: 1, flatShading: true });
+    for (let a = 0; a < Math.PI * 2; a += 0.055) {
+      // 从前侧沙滩（z 大、x 小）让开
+      const cx = Math.cos(a), cz = Math.sin(a);
+      if (cz > 0.55 && Math.abs(cx) < 0.75) continue;
+
+      // 从中心向外找到岸线（高度跨过 0.25 的位置）
+      let shore = null;
+      for (let r = 12; r < 40; r += 0.6) {
+        const h = heightAt(cx * r, cz * r);
+        if (h < 0.3) { shore = r; break; }
+      }
+      if (!shore) continue;
+
+      const x = cx * shore, z = cz * shore;
+      const h = heightAt(x, z);
+      const slope = Math.hypot(heightAt(x + 1.2, z) - heightAt(x - 1.2, z),
+                               heightAt(x, z + 1.2) - heightAt(x, z - 1.2)) / 2.4;
+      const count = slope > 0.35 ? 3 : 1;
+      for (let k = 0; k < count; k++) {
+        const s = 0.9 + rnd() * 1.9;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rnd() > 0.5 ? cliffMat : cliffDark);
+        rock.position.set(x + (rnd() - 0.5) * 2.4, h - 0.25 + rnd() * 0.9, z + (rnd() - 0.5) * 2.4);
+        rock.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+        rock.scale.set(1, 0.7 + rnd() * 0.5, 1);
+        rock.castShadow = true; rock.receiveShadow = true;
+        group.add(rock);
+      }
+    }
+  }
+
+  /* ---------- 路径：沿地形铺设的浅色带子 ---------- */
+  {
+    const pathMat = new THREE.MeshStandardMaterial({
+      color: 0xd9cfb4, roughness: 1, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    });
+    const ribbon = (pts, width) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+      const N = 64;
+      const pos = [], idx = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const p = curve.getPoint(t);
+        const tan = curve.getTangent(t);
+        const nx = -tan.z, nz = tan.x;
+        const len = Math.hypot(nx, nz) || 1;
+        const ox = (nx / len) * width / 2, oz = (nz / len) * width / 2;
+        pos.push(p.x + ox, heightAt(p.x + ox, p.z + oz) + 0.14, p.z + oz);
+        pos.push(p.x - ox, heightAt(p.x - ox, p.z - oz) + 0.14, p.z - oz);
+        if (i < N) {
+          const a2 = i * 2;
+          idx.push(a2, a2 + 1, a2 + 2, a2 + 1, a2 + 3, a2 + 2);
+        }
+      }
+      const g2 = new THREE.BufferGeometry();
+      g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g2.setIndex(idx);
+      g2.computeVertexNormals();
+      const m = new THREE.Mesh(g2, pathMat);
+      m.receiveShadow = true;
+      return m;
+    };
+
+    // 沙滩 → 便利店（只走陆地上的一段）
+    group.add(ribbon([[-6, 17], [-10, 12], [-13, 8], [-15, 4.5]], 2.0));
+    // 便利店 → 高地会馆
+    group.add(ribbon([[-14, 1], [-11, -5], [-13.5, -11], [-16.5, -15]], 1.8));
+    // 便利店 → 桥 → 旧祠
+    group.add(ribbon([[-9, 5], [-2, 7], [5, 7.5], [9.5, 6.5], [13, 4], [16.5, 0], [19, -3]], 1.9));
+    // 桥 → 码头
+    group.add(ribbon([[10, 8], [12, 11], [14, 14]], 1.6));
   }
 
   group.userData.update = () => {};
