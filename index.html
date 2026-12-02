@@ -310,9 +310,21 @@
     if (btn) btn.addEventListener('click', function () { hideBoot(); enter(); });
   }
 
+  // 进岛时把首页内容移出可访问树与 Tab 顺序，返回时恢复
+  var pageParts = ['header', 'main', '.apps', 'footer'];
+  function setPageInert(on) {
+    pageParts.forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (!el) return;
+      if (on) { el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); }
+      else { el.removeAttribute('inert'); el.removeAttribute('aria-hidden'); }
+    });
+  }
+
   async function enter() {
     if (exploring) return;
     body.classList.add('is-explore');
+    setPageInert(true);
     stage.hidden = false;
     hud.hidden = true;
     showBoot();
@@ -350,6 +362,7 @@
   function exit() {
     exploring = false;
     body.classList.remove('is-explore');
+    setPageInert(false);
     stage.hidden = true;
     hud.hidden = true;
     shop.hidden = true;

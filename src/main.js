@@ -38,7 +38,8 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x8b97ae, 0.0042);
 
 // 注意：宽高比必须取画布容器，不是 window —— 封面模式下画布只占屏幕右侧一块
-const camera = new THREE.PerspectiveCamera(34.5, app.clientWidth / app.clientHeight, 0.1, 180);
+// far 要够大：竖屏时算出来的机位距离会到 200 以上，夹在 180 会把整座岛裁掉
+const camera = new THREE.PerspectiveCamera(34.5, app.clientWidth / app.clientHeight, 0.1, 900);
 // 俯角约 46°，和改造文档要求的 50–55° 接近；再高就看不清建筑立面了
 const HERO = new THREE.Vector3(-15.0, 31.0, 26.0);
 const HERO_TARGET = new THREE.Vector3(0.0, 1.65, 0.1);
@@ -265,11 +266,15 @@ function fitHero(fill = 0.92) {
   // 地形网格是 96×96 的方图，但真正露出水面只有中间一块：
   // 取景半径要按"岛"来算，不能按网格来算
   const radius = Math.min(0.5 * Math.max(size.x, size.z), 31);
-  const dir = HERO.clone().sub(HERO_TARGET).normalize();
+  // 竖屏：用更陡的俯角，并把岛整体缩进画面（横向视野窄，平视会切掉两侧）
+  const portrait = camera.aspect < 1.05;
+  const dir = portrait
+    ? new THREE.Vector3(-0.30, 1.05, 0.52).normalize()   // 俯视更陡
+    : HERO.clone().sub(HERO_TARGET).normalize();
   const target = new THREE.Vector3(center.x, 0.4, center.z);
   const vFov = (camera.fov * Math.PI) / 180;
   const limiting = Math.min(1, camera.aspect) * Math.tan(vFov / 2);
-  const dist = (radius / limiting) * (1 / fill) * 0.82;
+  const dist = Math.min((radius / limiting) * (1 / fill) * (portrait ? 0.98 : 0.82), 260);
 
   const pos = target.clone().add(dir.multiplyScalar(dist));
   controls.minDistance = dist * 0.3;
