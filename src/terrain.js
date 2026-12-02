@@ -122,8 +122,10 @@ export function createTerrain() {
     const slope = Math.hypot(hx, hz) / 2.4;
 
     let c;
-    if (h < -0.25) c = cSeabed.clone();      // 水下部分压成海底色，别透出方形网格
-    else if (h < 0.05) c = cSandWet.clone();
+    // 水线附近做渐变，避免"沙→海底"一条硬边
+    if (h < -0.25) c = cSeabed.clone();
+    else if (h < 0.05) c = cSeabed.clone().lerp(cSandWet, (h + 0.25) / 0.30);
+    else if (h < 0.30) c = cSandWet.clone().lerp(cSandDry, (h - 0.05) / 0.25);
     else if (h < 0.72) c = cSandDry.clone();
     else if (slope > 0.45) c = (rnd() > 0.5 ? cRock : cRockDark).clone();
     else c = cGrass.clone().lerp(cGrassDeep, Math.min(h / 7, 1) * 0.6 + rnd() * 0.25);
