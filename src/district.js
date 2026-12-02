@@ -1,5 +1,6 @@
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE, addBox, addCyl, addSphere, addTexturedPlane, signTexture, toon, basic } from './core.js';
 import { ANCHORS } from './terrain.js';
 
@@ -17,6 +18,41 @@ const GLASS = () => new THREE.MeshPhysicalMaterial({
 
 function tag(group, place) {
   group.traverse((o) => { if (o.isMesh) o.userData.place = place; });
+  return group;
+}
+
+/* 把一栋楼里同材质的零件合成一个 mesh：
+ * 拾取靠 userData.place，合并后仍挂在这栋楼的所有 mesh 上，行为不变。
+ * 透明材质（玻璃、雨棚光带）保持独立，合并会破坏排序。 */
+const _inv = new THREE.Matrix4();
+function compact(group) {
+  group.updateMatrixWorld(true);
+  _inv.copy(group.matrixWorld).invert();
+
+  const buckets = new Map();
+  const drop = [];
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const mat = o.material;
+    if (Array.isArray(mat) || (mat && mat.transparent)) return;   // 透明件跳过
+    if (!buckets.has(mat.uuid)) buckets.set(mat.uuid, { mat, geos: [] });
+    const geo = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(_inv).toNonIndexed();
+    geo.deleteAttribute('uv');
+    buckets.get(mat.uuid).geos.push(geo);
+    drop.push(o);
+  });
+  if (!drop.length) return group;
+
+  drop.forEach((o) => { if (o.parent) o.parent.remove(o); });
+  buckets.forEach(({ mat, geos }) => {
+    const merged = mergeGeometries(geos, false);
+    if (!merged) return;
+    const m = new THREE.Mesh(merged, mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+    geos.forEach((g2) => g2.dispose());
+  });
   return group;
 }
 
@@ -138,6 +174,7 @@ export function createDistrict() {
       title: '税务事务所', subtitle: 'TAX OFFICE', titleSize: 76, subtitleSize: 24, variant: 'plain' });
     addTexturedPlane(g, { w: 2.4, h: 0.58, tex, pos: [0, 2.35, -1.78], rot: [0, Math.PI, 0] });
     const place = { id: 'tax', title: '税务事务所', sub: 'TAX OFFICE' };
+    compact(g);
     tag(g, place);
     group.add(g);
     places.push(place);
@@ -153,6 +190,7 @@ export function createDistrict() {
     addBox(g, { w: 0.5, h: 0.14, d: 0.06, color: 0x4e8f6a, pos: [0.9, 2.05, -1.55], cast: false });
     addBox(g, { w: 0.14, h: 0.5, d: 0.06, color: 0x4e8f6a, pos: [0.9, 2.05, -1.55], cast: false });
     const place = { id: 'clinic', title: '诊所', sub: 'CLINIC' };
+    compact(g);
     tag(g, place);
     group.add(g);
     places.push(place);
@@ -168,6 +206,7 @@ export function createDistrict() {
     // 更宽的木格栅檐
     addBox(g, { w: 7.4, h: 0.18, d: 5.6, color: 0x7d6a4e, pos: [0, 3.62, 0], outline: 0.01 });
     const place = { id: 'hall', title: '公共会馆', sub: 'HALL' };
+    compact(g);
     tag(g, place);
     group.add(g);
     places.push(place);
