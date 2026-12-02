@@ -99,6 +99,13 @@ function modernBuilding(spec) {
   for (let i = 0; i <= 3; i++) {
     addBox(g, { w: 0.07, h: gh, d: 0.08, color: frame, pos: [-gw / 2 + i * (gw / 3), gy, gz], cast: false });
   }
+  // 横向窗档：把玻璃分成上下两排，立面才有层次
+  addBox(g, { w: gw + 0.1, h: 0.07, d: 0.08, color: frame, pos: [0, gy, gz], cast: false });
+  // 玻璃分格里的竖向细分（每格再切一刀）
+  for (let i = 0; i < 3; i++) {
+    addBox(g, { w: 0.035, h: gh - 0.1, d: 0.07, color: 0xcfc8b6,
+      pos: [-gw / 2 + (i + 0.5) * (gw / 3), gy, gz - 0.005], cast: false });
+  }
 
   // 入口门斗：挑板 + 两根柱子
   addBox(g, { w: 1.9, h: 0.12, d: 1.15, color: frame, pos: [0, h * 0.62, -d / 2 - 0.6], outline: 0.008 });
@@ -112,6 +119,13 @@ function modernBuilding(spec) {
       pos: [0, 0.06 + i * 0.11, -d / 2 - 0.28 - (2 - i) * 0.3], rounded: 0.02, outline: 0.005,
     });
   }
+
+  // 门本体 + 门楣 + 门槛 + 门牌：门不再是贴在墙上的洞
+  addBox(g, { w: 1.05, h: 2.05, d: 0.08, color: 0x3d4f5e, pos: [0, 1.12, -d / 2 - 0.05], outline: 0.006 });
+  addBox(g, { w: 0.09, h: 0.5, d: 0.05, color: 0xe8dcc0, pos: [0.28, 1.15, -d / 2 - 0.11], cast: false });
+  addBox(g, { w: 1.3, h: 0.12, d: 0.14, color: frame, pos: [0, 2.2, -d / 2 - 0.06], outline: 0.005 });
+  addBox(g, { w: 1.2, h: 0.07, d: 0.18, color: 0xbfb8a6, pos: [0, 0.07, -d / 2 - 0.1], cast: false });
+  addBox(g, { w: 0.28, h: 0.18, d: 0.03, color: 0xf2ede0, pos: [-0.72, 1.85, -d / 2 - 0.045], cast: false, outline: 0.004 });
 
   // 檐口：一圈略深的收边
   addBox(g, { w: w + 0.56, h: 0.07, d: d + 0.56, color: dark, pos: [0, h + 0.03, 0], cast: false });
