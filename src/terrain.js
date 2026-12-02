@@ -1,5 +1,6 @@
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addCyl, addBox } from './core.js';
 
 /* ---------------------------------------------------------------- *
@@ -60,6 +61,37 @@ const SEG = 150;
 export function createTerrain() {
   const group = new THREE.Group();
   group.name = 'terrain';
+
+  /* 静态小物件按材质合批：几百个独立 mesh 会变成几百次 draw call */
+  const batches = new Map();
+  const _m = new THREE.Matrix4();
+  const _q = new THREE.Quaternion();
+  const _e = new THREE.Euler();
+  const _p = new THREE.Vector3();
+  const _s = new THREE.Vector3();
+  function batchAdd(geo, mat, pos, rot, scale) {
+    _p.set(pos[0], pos[1], pos[2] ?? 0);
+    _e.set(rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0);
+    _q.setFromEuler(_e);
+    _s.set(scale ? scale[0] : 1, scale ? scale[1] : 1, scale ? scale[2] : 1);
+    _m.compose(_p, _q, _s);
+    const g2 = geo.clone().applyMatrix4(_m).toNonIndexed();
+    g2.deleteAttribute('uv');
+    if (!batches.has(mat)) batches.set(mat, []);
+    batches.get(mat).push(g2);
+  }
+  function flushBatches() {
+    batches.forEach((geoms, mat) => {
+      const merged = mergeGeometries(geoms, false);
+      if (!merged) return;
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+      geoms.forEach((g2) => g2.dispose());
+    });
+    batches.clear();
+  }
 
   /* ---------- 陆地：高度场 ---------- */
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
@@ -181,12 +213,8 @@ export function createTerrain() {
       if (h > 0.34 || h < -0.28) continue;
       if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.5)) continue;
       placed.push([x, z]);
-      const f = new THREE.Mesh(ringGeo, foamMat);  // 每个环独立，数量不大时可接受
-      f.rotation.x = -Math.PI / 2;
-      f.rotation.z = rnd() * 3;
-      f.position.set(x, 0.02, z);
-      f.scale.set(0.32 + rnd() * 0.5, 0.22 + rnd() * 0.35, 1);
-      group.add(f);
+      batchAdd(ringGeo, foamMat, [x, 0.02, z], [-Math.PI / 2, 0, rnd() * 3],
+        [0.32 + rnd() * 0.5, 0.22 + rnd() * 0.35, 1]);
     }
   }
 
@@ -230,11 +258,8 @@ export function createTerrain() {
                              heightAt(x, z + 1.2) - heightAt(x, z - 1.2)) / 2.4;
     if (slope > 0.5) continue;
     const hh = 0.22 + rnd() * 0.4;
-    const t = new THREE.Mesh(new THREE.ConeGeometry(0.16 + rnd() * 0.16, hh, 5), tuftMat);
-    t.position.set(x, h + hh / 2 - 0.02, z);
-    t.rotation.y = rnd() * 3;
-    t.castShadow = true;
-    group.add(t);
+    batchAdd(new THREE.ConeGeometry(0.16 + rnd() * 0.16, hh, 5), tuftMat,
+      [x, h + hh / 2 - 0.02, z], [0, rnd() * 3, 0]);
   }
 
   const leafA = new THREE.MeshStandardMaterial({ color: 0x5e8f4e, roughness: 1, flatShading: true });
@@ -264,12 +289,8 @@ export function createTerrain() {
                              heightAt(x, z + 1.2) - heightAt(x, z - 1.2)) / 2.4;
     if (slope > 0.5) continue;
     const s = 0.34 + rnd() * 0.5;
-    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), bushMat);
-    bush.position.set(x, h + s * 0.55, z);
-    bush.scale.y = 0.7;
-    bush.rotation.y = rnd() * 3;
-    bush.castShadow = true;
-    group.add(bush);
+    batchAdd(new THREE.IcosahedronGeometry(s, 0), bushMat,
+      [x, h + s * 0.55, z], [0, rnd() * 3, 0], [1, 0.7, 1]);
   }
 
   /* ---------- 石阶：低台地到中部台地 ---------- */
@@ -307,12 +328,10 @@ export function createTerrain() {
       const count = slope > 0.35 ? 3 : 1;
       for (let k = 0; k < count; k++) {
         const s = 0.9 + rnd() * 1.9;
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rnd() > 0.5 ? cliffMat : cliffDark);
-        rock.position.set(x + (rnd() - 0.5) * 2.4, h - 0.25 + rnd() * 0.9, z + (rnd() - 0.5) * 2.4);
-        rock.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
-        rock.scale.set(1, 0.7 + rnd() * 0.5, 1);
-        rock.castShadow = true; rock.receiveShadow = true;
-        group.add(rock);
+        batchAdd(new THREE.DodecahedronGeometry(s, 0), rnd() > 0.5 ? cliffMat : cliffDark,
+          [x + (rnd() - 0.5) * 2.4, h - 0.25 + rnd() * 0.9, z + (rnd() - 0.5) * 2.4],
+          [rnd() * 3, rnd() * 3, rnd() * 3],
+          [1, 0.7 + rnd() * 0.5, 1]);
       }
     }
   }
@@ -409,6 +428,8 @@ export function createTerrain() {
       addBox(group, { w: 0.72, h: 0.16, d: 0.08, color: 0xf5d18a, pos: [x, y + 1.5, z - 0.4], cast: false });
     }
   }
+
+  flushBatches();
 
   group.userData.update = () => {};
   return {
