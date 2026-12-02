@@ -181,7 +181,7 @@ export function createTerrain() {
       if (h > 0.34 || h < -0.28) continue;
       if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.5)) continue;
       placed.push([x, z]);
-      const f = new THREE.Mesh(ringGeo, foamMat);
+      const f = new THREE.Mesh(ringGeo, foamMat);  // 每个环独立，数量不大时可接受
       f.rotation.x = -Math.PI / 2;
       f.rotation.z = rnd() * 3;
       f.position.set(x, 0.02, z);

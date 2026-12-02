@@ -590,6 +590,20 @@ window.islandBoot = new Promise((resolve) => {
   requestAnimationFrame(() => requestAnimationFrame(resolve));
 });
 
+/* ----------------------------- 性能面板 ----------------------------- */
+const showStats = new URLSearchParams(location.search).get('stats') === '1';
+let statsEl = null;
+if (showStats) {
+  statsEl = document.createElement('div');
+  statsEl.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:999;' +
+    'font:12px/1.6 ui-monospace,monospace;color:#0f0;background:rgba(0,0,0,.72);' +
+    'padding:8px 10px;border-radius:6px;white-space:pre;pointer-events:none';
+  document.body.appendChild(statsEl);
+}
+let statFrames = 0, statLast = performance.now();
+// composer 会多次渲染，默认 autoReset 只留下最后一个 pass 的数字，必须手动累计
+renderer.info.autoReset = false;
+
 function animate() {
   requestAnimationFrame(animate);
   if (!running) return;              // 返回首页或页面隐藏时不再渲染
@@ -609,7 +623,24 @@ function animate() {
   if (shops.update) shops.update(elapsed, dt);
 
   grade.uniforms.uTime.value = elapsed;
+  renderer.info.reset();
   composer.render();
+
+  if (statsEl) {
+    statFrames++;
+    const nowMs = performance.now();
+    if (nowMs - statLast > 500) {
+      const fps = (statFrames * 1000) / (nowMs - statLast);
+      const info = renderer.info;
+      statsEl.textContent =
+        'fps      ' + fps.toFixed(0) + '\n' +
+        'calls    ' + info.render.calls + '\n' +
+        'tris     ' + (info.render.triangles / 1000).toFixed(1) + 'k\n' +
+        'geoms    ' + info.memory.geometries + ' / tex ' + info.memory.textures;
+      statFrames = 0;
+      statLast = nowMs;
+    }
+  }
   warmFrames += 1;
   if (warmFrames === 3) renderer.shadowMap.autoUpdate = false;
 
