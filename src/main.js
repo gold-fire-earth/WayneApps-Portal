@@ -271,7 +271,7 @@ function fitHero(fill = 0.92) {
   const target = new THREE.Vector3(center.x, 0.4, center.z);
   const vFov = (camera.fov * Math.PI) / 180;
   const limiting = Math.min(1, camera.aspect) * Math.tan(vFov / 2);
-  const dist = Math.min((radius / limiting) * (1 / fill) * (portrait ? 0.98 : 0.82), 260);
+  const dist = Math.min((radius / limiting) * (1 / fill) * (portrait ? 1.06 : 0.82), 260);
 
   const pos = target.clone().add(dir.multiplyScalar(dist));
   controls.minDistance = dist * 0.3;
