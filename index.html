@@ -1,212 +1,404 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Wayne Apps · 应用总台</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>晚潮岛 · 金木犀</title>
+<meta name="description" content="金木犀的个人门户：自己写、自己用的软件，安放在这座海边小岛上。">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
 <style>
-  :root {
-    --paper: #f7f4ed;
-    --ink: #1c1a17;
-    --ink-soft: #5c564c;
-    --rule: #d8d0c0;
-    --seal: #b23a2f;
-    --serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  :root{
+    --paper:#EDF4F2; --ink:#203D39; --muted:#526760;
+    --sea:#24584F; --clay:#BC7656; --line:#CBD9D4;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    --serif:"Songti SC","Noto Serif CJK SC",Georgia,serif;
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--sans);
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 24px 72px; }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  a:focus-visible,button:focus-visible,[tabindex]:focus-visible{
+    outline:3px solid var(--clay);outline-offset:5px;border-radius:2px}
+  img{display:block;width:100%;height:100%;object-fit:cover}
+  [hidden]{display:none !important}
+  h1,h2,p{margin:0}
 
-  /* 报头 */
-  .masthead { border-bottom: 3px double var(--ink); padding-bottom: 18px; }
-  .kicker {
-    display: flex; justify-content: space-between; align-items: baseline;
-    font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
-    color: var(--ink-soft); border-bottom: 1px solid var(--rule);
-    padding-bottom: 8px; margin-bottom: 22px;
-  }
-  h1 {
-    font-family: var(--serif);
-    font-size: clamp(38px, 7vw, 64px);
-    line-height: 1.02;
-    letter-spacing: -.01em;
-    margin: 0 0 10px;
-    font-weight: 600;
-  }
-  h1 .seal {
-    color: var(--seal);
-    font-size: .32em;
-    vertical-align: super;
-    letter-spacing: .1em;
-    margin-left: 10px;
-    font-family: var(--sans);
-    font-weight: 700;
-  }
-  .sub { color: var(--ink-soft); font-size: 15px; margin: 0; }
+  /* ── 顶栏 ── */
+  header{max-width:1320px;margin:0 auto;padding:30px 40px;
+    display:flex;justify-content:space-between;align-items:center;gap:20px}
+  .brand{font-size:21px;font-weight:600;letter-spacing:.01em;line-height:1.25}
+  .brand small{display:block;font-size:12.5px;font-weight:400;color:var(--muted);
+    font-variant-numeric:normal;letter-spacing:.02em}
+  .brand:hover{color:var(--sea)}
+  nav{display:flex;gap:26px;font-size:14px;align-items:center}
+  nav a{padding:10px 0;border-bottom:1px solid transparent}
+  nav a:hover{border-bottom-color:var(--sea)}
+  nav a.register{border:1px solid var(--line);padding:9px 16px;border-radius:7px}
+  nav a.register:hover{border-color:var(--sea);color:var(--sea)}
 
-  /* 版块标题 */
-  .section-label {
-    display: flex; align-items: center; gap: 12px;
-    margin: 44px 0 20px;
-    font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
-    color: var(--ink-soft);
-  }
-  .section-label::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
-  .section-label .count { order: -1; color: var(--seal); }
+  /* ── 主区：左话右图 ── */
+  main{max-width:1280px;margin:0 auto;padding:8px 56px 0}
+  .hero{display:grid;grid-template-columns:minmax(300px,34%) 1fr;gap:56px;align-items:center;
+    padding:22px 0 34px}
+  .portrait{width:54px;height:54px;border-radius:50%;background:#DAE8DF;color:#376454;
+    display:grid;place-items:center;font-family:var(--serif);font-size:25px;margin-bottom:26px}
+  .signature{font-size:15px;color:var(--muted);margin-bottom:14px}
+  .signature b{color:var(--ink);font-weight:600}
+  h1{font-size:clamp(34px,3.6vw,50px);font-weight:500;line-height:1.28;letter-spacing:-.02em}
+  h1 span{color:var(--sea)}
+  .bio{margin-top:22px;font-size:16.5px;line-height:1.95;color:var(--muted);max-width:26em}
+  .actions{display:flex;align-items:center;gap:24px;margin-top:30px}
+  .cta{display:inline-flex;align-items:center;background:var(--sea);color:#fff;
+    padding:13px 26px;border-radius:7px;font-size:16px;font-weight:500;border:0;cursor:pointer;
+    transition:transform .18s ease,background .18s ease}
+  .cta:hover{background:#1c463f;transform:translateY(-1px)}
+  .secondary{font-size:14px;color:var(--muted);border-bottom:1px solid currentColor;padding-bottom:2px}
+  .secondary:hover{color:var(--sea)}
 
-  /* 项目卡片 */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
-  .card {
-    display: block;
-    background: #fffdf8;
-    border: 1px solid var(--rule);
-    border-top: 3px solid var(--ink);
-    padding: 22px 22px 20px;
-    text-decoration: none;
-    color: inherit;
-    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
-  }
-  .card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28, 26, 23, .08); border-color: var(--ink); }
-  .card .top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
-  .glyph {
-    width: 42px; height: 42px;
-    display: grid; place-items: center;
-    border: 1px solid var(--ink);
-    font-family: var(--serif); font-size: 22px; line-height: 1;
-  }
-  .card .badge {
-    font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
-    border: 1px solid var(--seal); color: var(--seal); padding: 3px 7px;
-  }
-  .card .badge.soon { border-color: var(--rule); color: var(--ink-soft); }
-  .card h2 { font-family: var(--serif); font-size: 24px; margin: 0 0 8px; font-weight: 600; }
-  .card p { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
-  .card .meta { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
-  .card .tag {
-    font-size: 11px; letter-spacing: .1em; color: var(--ink-soft);
-    border: 1px solid var(--rule); padding: 2px 7px;
-  }
-  .card .go { font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--ink); }
-  .card.ghost { border-top-color: var(--rule); background: transparent; border-style: dashed; }
-  .card.ghost:hover { transform: none; box-shadow: none; border-color: var(--rule); }
-  .card.ghost h2 { color: var(--ink-soft); font-weight: 400; }
-  .card.ghost .glyph { border-style: dashed; border-color: var(--rule); color: var(--ink-soft); }
+  .visual{min-width:0}
+  .photo{display:block;position:relative;overflow:hidden;border-radius:10px;
+    background:#CFE3DE;aspect-ratio:1.42;cursor:pointer;
+    box-shadow:0 18px 46px rgba(23,52,46,.14)}
+  .photo img{transition:transform .5s cubic-bezier(.2,.6,.2,1)}
+  .photo:hover img{transform:scale(1.015)}
+  .photo .enter-hint{position:absolute;left:0;right:0;bottom:0;padding:34px 22px 16px;
+    display:flex;justify-content:space-between;align-items:flex-end;
+    background:linear-gradient(to top,rgba(16,42,37,.55),transparent);
+    color:#F2F8F5;font-size:13px;opacity:0;transition:opacity .25s}
+  .photo:hover .enter-hint,.photo:focus-visible .enter-hint{opacity:1}
+  .caption{display:flex;justify-content:space-between;gap:16px;font-size:13px;
+    color:var(--muted);margin-top:12px}
 
-  .status-line { font-size: 13px; color: var(--ink-soft); margin: 8px 0 0; }
-  footer {
-    margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule);
-    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-    font-size: 12px; color: var(--ink-soft);
+  /* ── 应用目录 ── */
+  .apps{max-width:1240px;margin:26px auto 0;padding:26px 56px 46px;border-top:1px solid var(--line)}
+  .apps h2{font-size:23px;font-weight:500;margin-bottom:6px}
+  .apps .lead{font-size:14px;color:var(--muted);margin-bottom:22px}
+  .app-row{display:flex;align-items:baseline;justify-content:space-between;gap:20px;
+    padding:16px 0;border-bottom:1px solid var(--line)}
+  .app-row:last-child{border-bottom:0}
+  .app-row .name{font-size:18px;font-weight:500}
+  .app-row .name small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:3px}
+  .app-row a.name:hover{color:var(--sea)}
+  .app-row .state{font-size:13px;color:#3E6953;white-space:nowrap}
+  .app-row .state.planned{color:var(--muted)}
+  .app-row .disabled{color:var(--muted);cursor:default}
+
+  footer{max-width:1240px;margin:0 auto;padding:0 56px 52px;font-size:13px;color:var(--muted)}
+
+  /* ── 岛内 ── */
+  #stage{position:fixed;inset:0;background:#0d1b26;z-index:10}
+  #app{position:absolute;inset:0;cursor:grab}
+  #app:active{cursor:grabbing}
+  canvas{display:block;width:100%;height:100%;outline:none}
+  .hud{position:fixed;inset:0;z-index:20;pointer-events:none}
+  .hud .card{position:absolute;left:24px;top:22px;display:flex;align-items:center;gap:10px;
+    background:rgba(237,244,242,.94);border:1px solid var(--line);border-radius:8px;padding:9px 16px}
+  .hud .card b{font-weight:600;font-size:14px}
+  .hud .card span{font-size:11.5px;color:var(--muted)}
+  .hud .plate{position:absolute;right:24px;top:24px;text-align:right;color:#EAF3EF}
+  .hud .plate b{display:block;font-size:15px;letter-spacing:.1em}
+  .hud .plate span{font-size:11.5px;opacity:.8}
+  .hud .hint{position:absolute;left:26px;bottom:24px;font-size:11.5px;line-height:2;
+    color:rgba(234,243,239,.75);text-shadow:0 1px 6px rgba(0,0,0,.55)}
+  .hud button{border:0;font:inherit;cursor:pointer}
+  .hud .back{position:absolute;right:24px;bottom:24px;pointer-events:auto;
+    background:rgba(237,244,242,.94);color:var(--ink);border:1px solid var(--line);
+    border-radius:7px;padding:10px 16px;font-size:12.5px}
+  .hud .back:hover{border-color:var(--sea);color:var(--sea)}
+  .hud .reset{position:absolute;right:24px;bottom:70px;pointer-events:auto;
+    background:rgba(237,244,242,.94);color:var(--ink);border:1px solid var(--line);
+    border-radius:7px;padding:9px 14px;font-size:12px}
+
+  .tip{position:fixed;z-index:25;pointer-events:none;transform:translate(14px,14px);
+    background:rgba(237,244,242,.96);border:1px solid var(--line);border-radius:7px;
+    padding:6px 11px;font-size:12px;display:flex;gap:8px;align-items:center;
+    opacity:0;transition:opacity .15s}
+  .tip.on{opacity:1}
+  .tip .s{color:var(--muted);font-size:11px}
+
+  .shop{position:fixed;left:24px;bottom:70px;z-index:30;width:320px;
+    background:rgba(237,244,242,.97);border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 18px 44px rgba(16,42,37,.22);overflow:hidden}
+  .shop .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+    padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+  .shop h2{font-size:16px;font-weight:600}
+  .shop .sub{font-size:12px;color:var(--muted);margin-top:3px}
+  .shop .body{padding:13px 18px 17px}
+  .shop p{font-size:13px;line-height:1.75;color:var(--muted);margin-bottom:13px}
+  .shop .go{display:block;text-align:center;background:var(--sea);color:#fff;
+    padding:10px;border-radius:7px;font-size:13px}
+  .shop .go:hover{background:#1c463f}
+  .shop .go.off{background:transparent;color:var(--muted);border:1px dashed var(--line);cursor:default}
+  .shop .x{background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 6px}
+
+  .boot{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#EFE9DC;
+    color:#2b3a35;font-size:13px;text-align:center;padding:24px}
+  .boot .err{max-width:420px;line-height:1.9}
+  .boot .err code{font-size:12px;background:#e4ded0;padding:2px 6px;border-radius:4px}
+  .boot .retry{margin-top:16px;padding:10px 20px;border-radius:7px;border:0;
+    background:#24584F;color:#fff;font:inherit;cursor:pointer}
+
+  @media (max-width:900px){
+    header{padding:18px 20px}
+    nav{gap:16px;font-size:13px}
+    nav a.register{padding:8px 12px}
+    main{padding:4px 20px 0}
+    .hero{grid-template-columns:1fr;gap:18px;padding:10px 0 26px}
+    .portrait{display:none}
+    .signature{order:1}
+    h1{order:2;font-size:32px}
+    .visual{order:3}
+    .bio{order:4;margin-top:16px;font-size:15.5px}
+    .actions{order:5;margin-top:20px}
+    .apps{padding:22px 20px 36px}
+    footer{padding:0 20px 40px}
+    .shop{left:12px;right:12px;width:auto;bottom:66px}
+    .hud .hint{display:none}
+    .hud .reset{display:none}
   }
-  footer a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--rule); }
-  footer a:hover { border-bottom-color: var(--ink); color: var(--ink); }
-  @media (max-width: 640px) {
-    .wrap { padding: 32px 18px 56px; }
-    .kicker { font-size: 10px; letter-spacing: .1em; }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="masthead">
-    <div class="kicker">
-      <span>Wayne Apps · 个人应用站</span>
-      <span id="today">—</span>
+
+<header>
+  <a class="brand" href="https://github.com/gold-fire-earth" target="_blank" rel="noopener">
+    金木犀<small>gold-fire-earth</small>
+  </a>
+  <nav aria-label="个人链接">
+    <a href="https://github.com/gold-fire-earth" target="_blank" rel="noopener">GitHub</a>
+    <a href="mailto:1131703144@qq.com">联系我</a>
+    <a class="register" id="register" href="#">登记入住</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="intro">
+      <div class="portrait" aria-hidden="true">木</div>
+      <p class="signature">你好，我是<b>金木犀</b>。</p>
+      <h1>写一些软件，<br>也造一座<span>小岛。</span></h1>
+      <p class="bio">我把自己写、自己用的软件，<br>安放在这座海边小岛上。<br>你可以沿着小路，去每间店里看看。</p>
+      <div class="actions">
+        <button class="cta" id="enter">进岛逛逛</button>
+        <a class="secondary" href="#apps">应用目录</a>
+      </div>
     </div>
-    <h1>应用总台<span class="seal">在用</span></h1>
-    <p class="sub">自己写、自己用。每个工具一个入口，彼此独立，随时可加。</p>
-  </header>
 
-  <section id="live-section">
-    <div class="section-label"><span class="count" id="live-count"></span>已上线</div>
-    <div class="grid" id="grid-live"></div>
+    <div class="visual">
+      <a class="photo" id="preview" href="#apps" role="button" aria-label="进入晚潮岛">
+        <img src="./assets/island-preview.jpg" alt="晚潮岛全景：便利店、码头与岛上的小路">
+        <span class="enter-hint"><span>晚潮岛</span><span>点击进岛</span></span>
+      </a>
+      <div class="caption"><span>晚潮岛</span><span>从便利店门前，开始散步</span></div>
+    </div>
   </section>
+</main>
 
-  <section id="soon-section">
-    <div class="section-label"><span class="count" id="soon-count"></span>筹备中</div>
-    <div class="grid" id="grid-soon"></div>
-  </section>
+<section class="apps" id="apps" aria-labelledby="apps-title">
+  <h2 id="apps-title">也可以，直接去店里。</h2>
+  <p class="lead">不想逛岛也没关系，这里能直接到达。</p>
+  <div id="app-list"></div>
+</section>
 
-  <p class="status-line" id="status-line" hidden></p>
+<footer>金木犀的小岛，慢慢生长。</footer>
 
-  <footer>
-    <span>© <span id="year">2026</span> wayne-apps.online ·
-      <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备2026071446号-1</a>
-    </span>
-    <span>单机部署 · 共享 Caddy 网关</span>
-  </footer>
+<!-- 岛内 -->
+<div id="stage" hidden><div id="app"></div></div>
+
+<div class="boot" id="boot" hidden>
+  <div class="err" id="boot-msg">正在准备这座岛…</div>
+</div>
+
+<div class="hud" id="hud" hidden>
+  <div class="card"><b>金木犀</b><span>gold-fire-earth</span></div>
+  <div class="plate"><b>晚潮岛</b><span id="hud-stat">—</span></div>
+  <div class="hint">拖动旋转 · 滚轮缩放 · WASD 平移</div>
+  <button class="reset" id="reset">复位</button>
+  <button class="back" id="back">返回</button>
+</div>
+
+<div class="tip" id="tip" hidden><span id="tn"></span><span class="s" id="ts"></span></div>
+
+<div class="shop" id="shop" hidden>
+  <div class="head">
+    <div><h2 id="sn"></h2><div class="sub" id="se"></div></div>
+    <button class="x" id="sx" aria-label="关闭">✕</button>
+  </div>
+  <div class="body">
+    <p id="sd"></p>
+    <a class="go" id="sgo" href="#">打开</a>
+  </div>
 </div>
 
 <script>
-  const d = new Date();
-  document.getElementById("year").textContent = d.getFullYear();
-  document.getElementById("today").textContent =
-    d.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" });
+(function () {
+  var ID_BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+    ? 'http://127.0.0.1:8100' : 'https://id.wayne-apps.online';
 
-  const el = (tag, cls, text) => {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text !== undefined) n.textContent = text;
-    return n;
+  var body = document.body;
+  var stage = document.getElementById('stage');
+  var hud = document.getElementById('hud');
+  var boot = document.getElementById('boot');
+  var bootMsg = document.getElementById('boot-msg');
+  var shop = document.getElementById('shop');
+  var tip = document.getElementById('tip');
+  var loaded = false, exploring = false, bootTimer = null;
+
+  document.getElementById('register').href = ID_BASE + '/register';
+
+  /* ---------- 数据驱动：应用目录 ---------- */
+  import('./data/portal.js').then(function (data) {
+    var list = document.getElementById('app-list');
+    data.apps.forEach(function (app) {
+      var live = app.status === 'live' && /^https:\/\//.test(app.url || '');
+      var row = document.createElement('div');
+      row.className = 'app-row';
+      var name = live ? document.createElement('a') : document.createElement('span');
+      name.className = 'name' + (live ? '' : ' disabled');
+      if (live) { name.href = app.url; name.target = '_blank'; name.rel = 'noopener'; }
+      name.innerHTML = app.name + '<small>' + app.description + '</small>';
+      var state = document.createElement('span');
+      state.className = 'state' + (live ? '' : ' planned');
+      state.textContent = live ? '营业中' : (app.statusNote || '筹备中');
+      row.appendChild(name); row.appendChild(state);
+      list.appendChild(row);
+    });
+    window.__portalData = data;
+  }).catch(function (e) {
+    document.getElementById('app-list').textContent = '应用目录加载失败：' + e.message;
+  });
+
+  /* ---------- 进出岛 ---------- */
+  function showBoot(text) {
+    bootMsg.textContent = text || '正在准备这座岛…';
+    boot.hidden = false;
+  }
+  function hideBoot() { boot.hidden = true; }
+
+  function bootError(text, retry) {
+    bootMsg.innerHTML = '<strong>没能把它加载起来。</strong><br>' + text +
+      (retry ? '<br><button class="retry" id="retry">重试</button>' : '');
+    boot.hidden = false;
+    var btn = document.getElementById('retry');
+    if (btn) btn.addEventListener('click', function () { hideBoot(); enter(); });
+  }
+
+  async function enter() {
+    if (exploring) return;
+    body.classList.add('is-explore');
+    stage.hidden = false;
+    hud.hidden = true;
+    showBoot();
+    document.getElementById('enter').disabled = true;
+
+    try {
+      if (!loaded) {
+        loaded = true;
+        await import('./src/main.js');
+        if (!window.islandBoot) throw new Error('场景没有启动');
+        await Promise.race([
+          window.islandBoot,
+          new Promise(function (_, rej) { setTimeout(function () { rej(new Error('加载超时')); }, 30000); })
+        ]);
+      }
+      exploring = true;
+      hud.hidden = false;
+      hideBoot();
+      document.getElementById('enter').disabled = false;
+      if (window.islandMode) window.islandMode('explore');
+      requestAnimationFrame(function () {
+        window.dispatchEvent(new Event('resize'));
+        if (window.islandRefit) window.islandRefit();
+      });
+      document.getElementById('back').focus();
+    } catch (err) {
+      exploring = false;
+      body.classList.remove('is-explore');
+      stage.hidden = true;
+      document.getElementById('enter').disabled = false;
+      bootError(String(err && err.message || err), true);
+    }
+  }
+
+  function exit() {
+    exploring = false;
+    body.classList.remove('is-explore');
+    stage.hidden = true;
+    hud.hidden = true;
+    shop.hidden = true;
+    tip.hidden = true;
+    hideBoot();
+    if (window.islandMode) window.islandMode('cover');
+    document.getElementById('enter').focus();
+  }
+
+  document.getElementById('enter').addEventListener('click', enter);
+  document.getElementById('preview').addEventListener('click', function (e) { e.preventDefault(); enter(); });
+  document.getElementById('back').addEventListener('click', exit);
+  document.getElementById('reset').addEventListener('click', function () {
+    if (window.islandRefit) window.islandRefit();
+  });
+  document.getElementById('sx').addEventListener('click', function () { shop.hidden = true; });
+
+  /* ---------- 3D 层回调 ---------- */
+  window.islandHover = function (place) {
+    if (!place || !exploring) { tip.hidden = true; return; }
+    document.getElementById('tn').textContent = place.title;
+    document.getElementById('ts').textContent = place.statusLabel || '';
+    tip.hidden = false;
+  };
+  document.addEventListener('pointermove', function (e) {
+    if (tip.hidden) return;
+    tip.style.left = e.clientX + 'px';
+    tip.style.top = e.clientY + 'px';
+  });
+
+  window.islandSelect = function (place) {
+    tip.hidden = true;
+    var data = window.__portalData;
+    var meta = data && data.placeById ? data.placeById[place.id] : null;
+    var app = meta && meta.appId && data.appById ? data.appById[meta.appId] : null;
+    var action = (meta && data.placeAction) ? data.placeAction(meta) : { label: '尚未开放', disabled: true };
+
+    document.getElementById('sn').textContent = place.title;
+    document.getElementById('se').textContent = app ? app.name : (place.sub || '岛上的建筑');
+    document.getElementById('sd').textContent = app ? app.description : (place.note || '这里目前没有配置应用。');
+    var go = document.getElementById('sgo');
+    if (action.disabled) {
+      go.className = 'go off';
+      go.removeAttribute('href');
+      go.textContent = action.label + (action.note ? ' · ' + action.note : '');
+    } else {
+      go.className = 'go';
+      go.href = action.url;
+      go.target = '_blank';
+      go.rel = 'noopener';
+      go.textContent = action.label;
+    }
+    shop.hidden = false;
   };
 
-  function card(tool) {
-    const live = tool.status === "live" && tool.url;
-    const node = document.createElement(live ? "a" : "div");
-    node.className = live ? "card" : "card ghost";
-    if (live) node.href = tool.url;
-
-    const top = el("div", "top");
-    top.append(el("span", "glyph", tool.glyph || tool.name.slice(0, 1)));
-    top.append(el("span", live ? "badge" : "badge soon", live ? "Live" : "Soon"));
-    node.append(top);
-
-    node.append(el("h2", null, tool.name));
-    if (tool.desc) node.append(el("p", null, tool.desc));
-
-    const meta = el("div", "meta");
-    if (tool.tag) meta.append(el("span", "tag", tool.tag));
-    if (live) meta.append(el("span", "go", "进入 →"));
-    if (meta.childNodes.length) node.append(meta);
-
-    return node;
+  /* 深链：?place=tax（兼容旧别名） */
+  var want = new URLSearchParams(location.search).get('place');
+  if (new URLSearchParams(location.search).get('explore') === '1') {
+    setTimeout(enter, 350);
+  } else if (want) {
+    setTimeout(function () { enter().then(function () { if (window.islandOpen) window.islandOpen(want); }); }, 350);
   }
 
-  async function main() {
-    const res = await fetch("tools.json", { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    const tools = (data.tools || []).slice()
-      .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
-
-    const live = tools.filter(t => t.status === "live" && t.url);
-    const soon = tools.filter(t => !(t.status === "live" && t.url));
-
-    document.getElementById("live-count").textContent = live.length;
-    document.getElementById("soon-count").textContent = soon.length;
-
-    const gridLive = document.getElementById("grid-live");
-    live.forEach(t => gridLive.append(card(t)));
-    if (!live.length) document.getElementById("live-section").hidden = true;
-
-    const gridSoon = document.getElementById("grid-soon");
-    soon.forEach(t => gridSoon.append(card(t)));
-    if (!soon.length) document.getElementById("soon-section").hidden = true;
-  }
-
-  main().catch(err => {
-    const line = document.getElementById("status-line");
-    line.hidden = false;
-    line.textContent = "工具清单加载失败：" + err.message + "（可直接访问 fapiaohe.wayne-apps.online）";
+  /* 页面隐藏时停止渲染 */
+  document.addEventListener('visibilitychange', function () {
+    if (window.islandSetRunning) window.islandSetRunning(!document.hidden && exploring);
   });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && exploring) exit();
+  });
+})();
 </script>
 </body>
 </html>
