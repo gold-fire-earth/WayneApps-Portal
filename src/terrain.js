@@ -105,18 +105,56 @@ export function createTerrain() {
   land.name = 'land';
   group.add(land);
 
-  /* ---------- 海 ---------- */
-  const sea = new THREE.Mesh(
-    new THREE.CircleGeometry(340, 96),
-    new THREE.MeshStandardMaterial({
-      color: 0x3aa8bb, roughness: 0.35, metalness: 0.12,
-    })
-  );
-  sea.rotation.x = -Math.PI / 2;
+  /* ---------- 海：按水深上色，靠岸浅、外面深 ---------- */
+  const seaGeo = new THREE.PlaneGeometry(300, 300, 170, 170);
+  seaGeo.rotateX(-Math.PI / 2);
+  {
+    const sp = seaGeo.attributes.position;
+    const cols = [];
+    const cShallow = new THREE.Color(0x74cfd2);
+    const cMid = new THREE.Color(0x2f9ab4);
+    const cDeep = new THREE.Color(0x15516f);
+    for (let i = 0; i < sp.count; i++) {
+      const x = sp.getX(i), z = sp.getZ(i);
+      const ground = heightAt(x, z);          // 海底高度
+      const depth = Math.max(-ground, 0);
+      const t = Math.min(depth / 5.5, 1);
+      const c = t < 0.5
+        ? cShallow.clone().lerp(cMid, t / 0.5)
+        : cMid.clone().lerp(cDeep, (t - 0.5) / 0.5);
+      cols.push(c.r, c.g, c.b);
+    }
+    seaGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  }
+  const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.22, metalness: 0.2,
+  }));
   sea.position.y = -0.05;
   sea.userData.noFit = true;
   sea.name = 'ocean';
   group.add(sea);
+
+  /* ---------- 岸边泡沫：沿 0 高度线撒一圈小环 ---------- */
+  {
+    const foamMat = new THREE.MeshBasicMaterial({
+      color: 0xf3f8f4, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false,
+    });
+    const ringGeo = new THREE.RingGeometry(0.36, 0.62, 10, 1);
+    const placed = [];
+    for (let i = 0; i < 2600 && placed.length < 180; i++) {
+      const x = (rnd() - 0.5) * 76, z = (rnd() - 0.5) * 76;
+      const h = heightAt(x, z);
+      if (h > 0.34 || h < -0.28) continue;
+      if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.5)) continue;
+      placed.push([x, z]);
+      const f = new THREE.Mesh(ringGeo, foamMat);
+      f.rotation.x = -Math.PI / 2;
+      f.rotation.z = rnd() * 3;
+      f.position.set(x, 0.02, z);
+      f.scale.set(0.32 + rnd() * 0.5, 0.22 + rnd() * 0.35, 1);
+      group.add(f);
+    }
+  }
 
   const bed = new THREE.Mesh(
     new THREE.CircleGeometry(340, 64),
@@ -283,7 +321,7 @@ export function createTerrain() {
     // 便利店 → 高地会馆
     group.add(ribbon([[-14, 1], [-11, -5], [-13.5, -11], [-16.5, -15]], 1.8));
     // 便利店 → 桥 → 旧祠
-    group.add(ribbon([[-9, 5], [-2, 7], [5, 7.5], [9.5, 6.5], [13, 4], [16.5, 0], [19, -3]], 1.9));
+    group.add(ribbon([[-9, 5], [-2, 7], [5, 7.5], [9.5, 6.5], [13, 4], [16.5, 0], [19.5, -3.5], [21.5, -5.5]], 1.9));
     // 桥 → 码头
     group.add(ribbon([[10, 8], [12, 11], [14, 14]], 1.6));
   }
