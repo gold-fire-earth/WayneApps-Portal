@@ -167,6 +167,14 @@ function modernBuilding(spec) {
   addBox(g, { w: 0.8, h: 0.42, d: 0.6, color: 0xb9b3a4, pos: [w * 0.22, h + 0.32, d * 0.12], outline: 0.006 });
   addBox(g, { w: 0.5, h: 0.18, d: 0.5, color: 0xc9c3b3, pos: [-w * 0.2, h + 0.2, -d * 0.15], outline: 0.005 });
 
+  // 背面服务面：后门、落水管、壁挂空调，绕到背后也不空
+  addBox(g, { w: 0.9, h: 1.9, d: 0.08, color: 0x4a5560, pos: [w * 0.22, 1.0, d / 2 + 0.04], cast: false, outline: 0.005 });
+  addBox(g, { w: 1.0, h: 0.1, d: 0.12, color: frame, pos: [w * 0.22, 2.0, d / 2 + 0.06], cast: false });
+  for (const dx of [-w * 0.36, w * 0.42]) {
+    addCyl(g, { rt: 0.055, rb: 0.055, h: h * 0.92, color: 0xb8b2a2, pos: [dx, h * 0.46, d / 2 + 0.07], seg: 6, cast: false, outline: 0.004 });
+  }
+  addBox(g, { w: 0.62, h: 0.42, d: 0.24, color: 0xc6c0b0, pos: [-w * 0.18, h * 0.62, d / 2 + 0.14], outline: 0.005 });
+
   // 侧墙小窗
   for (const side of [-1, 1]) {
     addBox(g, { w: 0.06, h: 0.7, d: 0.9, color: 0x9fb6c4, pos: [side * (w / 2 + 0.03), h * 0.45, d * 0.12], cast: false, outline: 0.005 });
