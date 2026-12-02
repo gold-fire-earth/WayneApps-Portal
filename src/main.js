@@ -518,9 +518,11 @@ if (composer.renderTarget2) composer.renderTarget2.samples = 4;
 const renderPass = new RenderPass(scene, camera);
 composer.addPass(renderPass);
 
-const outlinePass = new ToonOutlinePass(scene, camera, { scale: 0.75, strength: 0.72, thickness: 0.85, color: 0x1a2236 });
+const outlinePass = // 描边调淡：设计文档要求"避免粗黑描边"，但完全不描又丢形
+new ToonOutlinePass(scene, camera, { scale: 0.75, strength: 0.45, thickness: 0.62, color: 0x2a3441 });
 composer.addPass(outlinePass);
-outlinePass.enabled = !isLow;
+// 描边会让整个场景再走一遍，?outline=0 可关掉对比
+outlinePass.enabled = !isLow && new URLSearchParams(location.search).get('outline') !== '0';
 
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.5, 1.0);
 composer.addPass(bloom);
