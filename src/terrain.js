@@ -134,6 +134,39 @@ export function createTerrain() {
   sea.name = 'ocean';
   group.add(sea);
 
+  /* ---------- 水面微动：一层缓慢漂移的光纹 ---------- */
+  let shimmer = null;
+  {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 256;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 260; i++) {
+      const x = Math.random() * 256, y = Math.random() * 256;
+      const w = 8 + Math.random() * 46, h = 0.6 + Math.random() * 1.8;
+      const a = 0.05 + Math.random() * 0.16;
+      const g2 = ctx.createLinearGradient(x, y, x + w, y);
+      g2.addColorStop(0, 'rgba(255,255,255,0)');
+      g2.addColorStop(0.5, 'rgba(230,248,255,' + a + ')');
+      g2.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(x, y, w, h);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(22, 22);
+    const shimmerMat = new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, opacity: 0.055,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    shimmer = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), shimmerMat);
+    shimmer.rotation.x = -Math.PI / 2;
+    shimmer.position.y = -0.02;
+    shimmer.userData.noFit = true;
+    group.add(shimmer);
+  }
+
   /* ---------- 岸边泡沫：沿 0 高度线撒一圈小环 ---------- */
   {
     const foamMat = new THREE.MeshBasicMaterial({
@@ -377,5 +410,12 @@ export function createTerrain() {
   }
 
   group.userData.update = () => {};
-  return { group, update: () => {} };
+  return {
+    group,
+    update: (t) => {
+      if (!shimmer) return;
+      shimmer.material.map.offset.x = (t * 0.008) % 1;
+      shimmer.material.map.offset.y = (t * 0.0045) % 1;
+    },
+  };
 }
