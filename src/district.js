@@ -35,6 +35,7 @@ function compact(group) {
     if (!o.isMesh) return;
     const mat = o.material;
     if (Array.isArray(mat) || (mat && mat.transparent)) return;   // 透明件跳过
+    if (mat && mat.map) return;                                   // 贴图件跳过：合并会删掉 UV
     if (!buckets.has(mat.uuid)) buckets.set(mat.uuid, { mat, geos: [] });
     const geo = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(_inv).toNonIndexed();
     geo.deleteAttribute('uv');
