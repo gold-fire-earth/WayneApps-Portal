@@ -87,6 +87,8 @@
   .app-row .look{background:none;border:1px solid var(--line);border-radius:6px;
     padding:7px 13px;font-size:12.5px;color:var(--sea);cursor:pointer}
   .app-row .look:hover{border-color:var(--sea);background:rgba(36,88,79,.06)}
+  .apps-sub{margin:34px 0 2px;font-size:15px;font-weight:500;color:var(--ink-2);
+    letter-spacing:.04em}
   .app-row .disabled{color:var(--muted);cursor:default}
 
   footer{max-width:1240px;margin:0 auto;padding:0 56px 52px;font-size:13px;color:var(--muted)}
@@ -299,6 +301,39 @@
       row.appendChild(name); row.appendChild(right);
       list.appendChild(row);
     });
+    // 岛上的地方：没有挂应用的场所也要能从目录直达
+    var rest = data.places.filter(function (p) { return !p.appId; });
+    if (rest.length) {
+      var sub = document.createElement('h3');
+      sub.className = 'apps-sub';
+      sub.textContent = '岛上的地方';
+      list.appendChild(sub);
+      rest.forEach(function (p) {
+        var row = document.createElement('div');
+        row.className = 'app-row';
+        var name = document.createElement('span');
+        name.className = 'name disabled';
+        name.innerHTML = p.title +
+          '<small>' + (p.kind === 'landmark' ? '地标' : '尚未配置应用') + '</small>';
+        var right = document.createElement('div');
+        right.className = 'row-right';
+        var look = document.createElement('button');
+        look.className = 'look';
+        look.type = 'button';
+        look.textContent = '在岛上看看';
+        look.setAttribute('aria-label', '在岛上看看 ' + p.title + ' 的位置');
+        look.addEventListener('click', function () {
+          enter().then(function () {
+            setTimeout(function () { if (window.islandFocus) window.islandFocus(p.id); }, 800);
+          });
+        });
+        right.appendChild(look);
+        row.appendChild(name);
+        row.appendChild(right);
+        list.appendChild(row);
+      });
+    }
+
     window.__portalData = data;
   }).catch(function (e) {
     document.getElementById('app-list').textContent = '应用目录加载失败：' + e.message;
