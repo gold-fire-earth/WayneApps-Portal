@@ -1134,7 +1134,7 @@ export function createEnvironment(ctx) {
   anim.skyUniforms = sky.uniforms;
   createClouds(group, anim);
 
-  /* 圆形岛模式下，旧的方形海/沙滩/远景会让路（海由 base.js 提供） */
+  /* 圆形岛模式下，旧的方形海/沙滩/远景会让路（海与岸线由 terrain.js 提供） */
   const roundIsland = !!ctx.roundIsland;
   if (!roundIsland) {
     createSea(group, anim);

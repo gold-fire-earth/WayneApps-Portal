@@ -13,9 +13,6 @@ import { createTerrain, ANCHORS } from './terrain.js';
 import { createDistrict } from './district.js';
 import { createKonbini } from './konbini.js';
 import { createEnvironment } from './environment.js';
-import { createStreet } from './street.js';
-import { createProps } from './props.js';
-import { createShops } from './blocks.js';
 
 const app = document.getElementById('app');
 const isLow = new URLSearchParams(location.search).get('low') === '1';
