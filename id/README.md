@@ -86,3 +86,18 @@ python3 e2e_flow.py http://127.0.0.1:8100 wayne 你的密码
 换到 Bearer token → /api/me 返回 sub / resident_no / apartment / entitlements →
 重放同一个 code 被拒（invalid_grant）。
 
+
+## 门户与子应用读取登录态
+
+- `GET /login` / `POST /login`：独立账号登录（表单字段 `username` / `password` / `next`），
+  成功后写 `id_sid` Cookie；`next` 只允许站内相对路径或 `ID_ALLOWED_ORIGINS` 内的源。
+- `GET /api/session`：用 Cookie 读取当前身份（`preferred_username` / `resident_no` /
+  `role` / `tier` / `apartment`），未登录返回 401。对 `ID_ALLOWED_ORIGINS` 中的源
+  放行 CORS（`Access-Control-Allow-Origin` + `Allow-Credentials: true`），
+  供 www 门户与 health.wayne-apps.online 跨子域读取登录态（`credentials: "include"`）。
+- `GET /`：已登录显示账号页（住户编号、公寓、后台入口、退出）；未登录 302 到 `/login`。
+- 子应用 OAuth 流程不变：`/authorize` → `/api/token` → `/api/me`（Bearer）。
+- 新增环境变量：`ID_HOST`（容器内设 `0.0.0.0`）、`ID_ALLOWED_ORIGINS`（逗号分隔）。
+
+服务器部署见 `/srv/edge/README.md`；`id/` 代码由 `/srv/apps/portal` 挂载进 `id` 容器，
+`git pull` 后需 `cd /srv/apps/id && sudo docker compose restart`。

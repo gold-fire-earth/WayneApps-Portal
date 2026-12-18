@@ -120,9 +120,15 @@ def pkce_ok(verifier: str, challenge: str) -> bool:
 
 class App:
     def __init__(self, db_path=":memory:", base_url="https://id.wayne-apps.online",
-                 clients=None, owner=None):
+                 clients=None, owner=None, allowed_origins=None):
         self.db_path = db_path
         self.base_url = base_url.rstrip("/")
+        env_origins = [o.strip().rstrip("/") for o in os.environ.get("ID_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+        self.allowed_origins = [o.rstrip("/") for o in (allowed_origins or env_origins or [
+            "https://www.wayne-apps.online",
+            "https://wayne-apps.online",
+            "https://health.wayne-apps.online",
+        ])]
         self.db = sqlite3.connect(db_path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
@@ -257,6 +263,10 @@ class App:
             form = dict(urllib.parse.parse_qsl(body))
         ck = cookies or {}
 
+        if method == "OPTIONS" and path == "/api/session":
+            return self.session_preflight(headers)
+        if method == "GET" and path == "/api/session":
+            return self.session(ck, headers)
         if method == "GET" and path == "/authorize":
             return self.authorize_get(q, ck)
         if method == "POST" and path == "/authorize":
@@ -272,7 +282,9 @@ class App:
         if method == "POST" and path == "/register":
             return self.register_submit(form, ck)
         if method == "GET" and path == "/login":
-            return 200, [("Content-Type", "text/html; charset=utf-8")], self.login_page({"next": q.get("next", "")})
+            return 200, [("Content-Type", "text/html; charset=utf-8")], self.login_page({"next": q.get("next", ""), "error": ""})
+        if method == "POST" and path == "/login":
+            return self.login_submit(form, ck)
         if method == "GET" and path == "/admin":
             return self.admin(ck)
         if method == "POST" and path == "/admin/window":
@@ -281,7 +293,9 @@ class App:
             n = self.db.execute("SELECT COUNT(*) c FROM residents").fetchone()["c"]
             return 200, [("Content-Type", "application/json; charset=utf-8"),
                          ("Access-Control-Allow-Origin", "*")], json.dumps({"residents": n})
-        if method == "GET" and path in ("/", "/healthz"):
+        if method == "GET" and path == "/":
+            return self.home(ck)
+        if method == "GET" and path == "/healthz":
             return 200, [("Content-Type", "text/html; charset=utf-8")], "<h1>id service</h1>"
         return 404, [("Content-Type", "text/plain; charset=utf-8")], "not found"
 
@@ -394,16 +408,81 @@ class App:
         ident["client_id"] = row["client_id"]
         return self.json(200, ident)
 
+    # -- 门户 / 子应用直接读取登录态（Cookie 会话，带 CORS）
+    def _cors(self, headers):
+        origin = (headers.get("origin") or "").rstrip("/")
+        if origin and origin in self.allowed_origins:
+            return [("Access-Control-Allow-Origin", origin),
+                    ("Access-Control-Allow-Credentials", "true"),
+                    ("Vary", "Origin")]
+        return []
+
+    def session_preflight(self, headers):
+        origin = (headers.get("origin") or "").rstrip("/")
+        if origin and origin in self.allowed_origins:
+            return 204, [("Access-Control-Allow-Origin", origin),
+                         ("Access-Control-Allow-Credentials", "true"),
+                         ("Access-Control-Allow-Methods", "GET, OPTIONS"),
+                         ("Access-Control-Allow-Headers", "Content-Type"),
+                         ("Access-Control-Max-Age", "600"),
+                         ("Vary", "Origin")], ""
+        return 204, [], ""
+
+    def session(self, ck, headers):
+        user = self.session_user(ck.get(COOKIE))
+        base = [("Content-Type", "application/json; charset=utf-8"),
+                ("Cache-Control", "no-store")] + self._cors(headers)
+        if not user:
+            return 401, base, json.dumps({"error": "not_authenticated"})
+        ident = self.identity(user)
+        ident["authenticated"] = True
+        return 200, base, json.dumps(ident, ensure_ascii=False)
+
+    def _safe_next(self, target):
+        target = (target or "").strip()
+        if target.startswith("/") and not target.startswith("//"):
+            return target
+        for origin in self.allowed_origins + [self.base_url]:
+            if target == origin or target.startswith(origin + "/"):
+                return target
+        return "/"
+
+    def home(self, ck):
+        user = self.session_user(ck.get(COOKIE))
+        if not user:
+            return 302, [("Location", "/login")], ""
+        ident = self.identity(user)
+        apt = ident.get("apartment")
+        apt_txt = f'{apt["building"]} 栋 {apt["unit"]} 室' if apt else "暂住"
+        no = ident.get("resident_no")
+        admin_link = '<p><a href="/admin">岛主后台</a></p>' if ident.get("role") == "owner" else ""
+        body = f"""<h1>统一身份</h1>
+<p>你已入住，<b>{html.escape(str(ident.get("preferred_username") or ""))}</b>。</p>
+<p style="color:var(--ink2);font-size:13.5px">住户编号 #{no:03d} · {html.escape(apt_txt)} · 等级 tier {ident.get("tier")}</p>
+<p>子应用无需各自注册：发票盒、日课等都以这个账号通行。</p>
+<p><a href="https://www.wayne-apps.online">回到门户</a> · <a href="/logout">退出登录</a></p>
+{admin_link}"""
+        return 200, [("Content-Type", "text/html; charset=utf-8")], self.page("统一身份", body)
+
     # -- /logout
     def logout(self, q, ck):
         self.kill_session(ck.get(COOKIE))
         self.db.commit()
-        target = q.get("post_logout_redirect_uri") or "/"
-        if not target.startswith("http") and not target.startswith("/"):
-            target = "/"
+        target = self._safe_next(q.get("post_logout_redirect_uri") or "/")
         return 302, [("Location", target), ("Set-Cookie", self.cookie("", clear=True))], ""
 
     # -- 注册 / 登录
+    def login_submit(self, form, ck):
+        user = self.verify_login(form.get("username", ""), form.get("password", ""))
+        target = self._safe_next(form.get("next", ""))
+        if not user:
+            return 200, [("Content-Type", "text/html; charset=utf-8")], self.login_page({"next": target, "error": "用户名或密码不正确"})
+        sid = self.new_session(user["id"])
+        self.db.commit()
+        self.audit("login", user["id"], "local")
+        self.db.commit()
+        return 302, [("Location", target), ("Set-Cookie", self.cookie(sid))], ""
+
     def verify_login(self, username, password):
         u = self.db.execute("SELECT * FROM users WHERE username=?", ((username or "").strip(),)).fetchone()
         if u and u["password_hash"] and verify_password(u["password_hash"], password or ""):
@@ -535,10 +614,15 @@ a{{color:var(--accent)}}
         return self.page("申请入住", body)
 
     def login_page(self, ctx):
+        nxt = html.escape(ctx.get("next", ""))
+        err = f'<p class="err">{html.escape(ctx.get("error",""))}</p>' if ctx.get("error") else ""
         body = f"""<h1>登录</h1>
-<form method="post" action="/authorize?{html.escape(urllib.parse.urlencode({'next': ctx.get('next','')}), quote=True)}">
-  <label>用户名</label><input name="username" required>
-  <label>密码</label><input name="password" type="password" required>
-  <button type="submit">登录</button>
-</form>"""
+<p style="color:var(--ink2);font-size:13.5px">使用 Wayne ID 账号，通行门户与各子应用。</p>
+<form method="post" action="/login">
+  <input type="hidden" name="next" value="{nxt}">
+  <label>用户名</label><input name="username" autocomplete="username" required>
+  <label>密码</label><input name="password" type="password" autocomplete="current-password" required>
+  {err}<button type="submit">登录</button>
+</form>
+<p style="margin-top:18px;font-size:13px;color:var(--ink2)">还没有住处？<a href="/register">申请入住</a></p>"""
         return self.page("登录", body)

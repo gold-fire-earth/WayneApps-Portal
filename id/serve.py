@@ -8,9 +8,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from app import App, COOKIE
 
+_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("ID_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+
 APP = App(
     db_path=os.environ.get("ID_DB", os.path.join(os.path.dirname(__file__), "data", "id.db")),
     base_url=os.environ.get("ID_BASE", "http://127.0.0.1:8100"),
+    allowed_origins=_ORIGINS or None,
     clients=[{
         "id": os.environ.get("ID_BOOTSTRAP_CLIENT_ID", "fapiaohe"),
         "redirect_uri": os.environ.get("ID_BOOTSTRAP_REDIRECT_URI", "http://127.0.0.1:8100/callback"),
@@ -57,12 +60,18 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self._handle("HEAD")
 
+    def do_OPTIONS(self):
+        self._handle("OPTIONS")
+
     def log_message(self, fmt, *args):
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
 
 
 if __name__ == "__main__":
     port = int(os.environ.get("ID_PORT", "8100"))
-    os.makedirs(os.path.dirname(APP.db_path), exist_ok=True)
-    print(f"id service: http://127.0.0.1:{port}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    host = os.environ.get("ID_HOST", "127.0.0.1")
+    db_dir = os.path.dirname(APP.db_path)
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
+    print(f"id service: http://{host}:{port}", flush=True)
+    ThreadingHTTPServer((host, port), Handler).serve_forever()

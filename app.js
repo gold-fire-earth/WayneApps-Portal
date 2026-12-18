@@ -533,7 +533,37 @@
 
   if (openIdBtn) openIdBtn.addEventListener("click", openIdSheet);
   if (closeIdBtn) closeIdBtn.addEventListener("click", closeIdSheet);
-  if (goIdLink) goIdLink.href = ID_URL;
+
+  const accountLink = document.getElementById("account-link");
+  const accountLabel = document.getElementById("account-link-label");
+  const LOGIN_HREF = `${ID_URL}/login?next=${encodeURIComponent(location.origin + "/")}`;
+
+  function applyAccount(me) {
+    if (me && me.preferred_username) {
+      if (accountLabel) accountLabel.textContent = `已登录 · ${me.preferred_username}`;
+      if (accountLink) {
+        accountLink.href = ID_URL;
+        accountLink.title = `Wayne ID · 住户 #${String(me.resident_no ?? "").padStart(3, "0")}`;
+      }
+      if (goIdLink) {
+        goIdLink.href = ID_URL;
+        goIdLink.textContent = `已登录 · ${me.preferred_username}`;
+      }
+    } else {
+      if (accountLabel) accountLabel.textContent = "登录";
+      if (accountLink) accountLink.href = LOGIN_HREF;
+      if (goIdLink) {
+        goIdLink.href = LOGIN_HREF;
+        goIdLink.textContent = "登录统一身份";
+      }
+    }
+  }
+
+  if (goIdLink) goIdLink.href = LOGIN_HREF;
+  fetch(`${ID_URL}/api/session`, { credentials: "include", cache: "no-store" })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((me) => applyAccount(me && me.authenticated ? me : null))
+    .catch(() => applyAccount(null));
   if (idBackdrop) {
     idBackdrop.addEventListener("click", (e) => {
       if (e.target === idBackdrop) closeIdSheet();

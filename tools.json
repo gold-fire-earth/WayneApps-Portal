@@ -18,13 +18,13 @@
     {
       "name": "日课",
       "enName": "Health Tracker",
-      "desc": "一天一页的饮食、运动与体重记录册。内置 63 条可追溯 TFND/USDA 食谱，按蛋白缺口动态给出一键入餐建议，手机随手记、桌面看周报。",
+      "desc": "一天一页的饮食、运动与体重记录册。内置 193 条可追溯 TFND/USDA 食谱，按蛋白缺口动态给出一键入餐建议，手机随手记、桌面看周报。",
       "url": "//health.wayne-apps.online",
-      "status": "soon",
+      "status": "live",
       "tag": "健康",
       "glyph": "课",
       "accent": "jade",
-      "sso": "待门户统一登录",
+      "sso": "已接入统一身份",
       "stack": ["React 18", "Dexie PWA", "Handwritten SVG"],
       "highlights": "离线优先 · Mifflin-St Jeor 预算 · 跨页七天趋势",
       "order": 20

@@ -142,6 +142,51 @@ class T(unittest.TestCase):
         st, d = self.me("garbage")
         self.assertEqual(st, 401)
 
+    # ---------- 门户账号登录 / 会话读取 ----------
+    def test_13_standalone_login_and_session(self):
+        st, hd, _ = self.app.handle("GET", "/", "", {}, "", {})
+        self.assertEqual(st, 302)
+        self.assertEqual(dict(hd)["Location"], "/login")
+        st, hd, body = self.post("/login", {"username": "wayne", "password": "correcthorsebatterystaple",
+                                            "next": "https://health.wayne-apps.online/"})
+        self.assertEqual(st, 302, body[:200])
+        self.assertEqual(dict(hd)["Location"], "https://health.wayne-apps.online/")
+        sid = dict(hd)["Set-Cookie"].split(";")[0].split("=", 1)[1]
+        st, hd, body = self.app.handle("GET", "/api/session", "", {"origin": "https://health.wayne-apps.online"},
+                                       "", {COOKIE: sid})
+        self.assertEqual(st, 200)
+        data = __import__("json").loads(body)
+        self.assertEqual(data["preferred_username"], "wayne")
+        self.assertEqual(data["authenticated"], True)
+        h = dict(hd)
+        self.assertEqual(h["Access-Control-Allow-Origin"], "https://health.wayne-apps.online")
+        self.assertEqual(h["Access-Control-Allow-Credentials"], "true")
+        st, hd, _ = self.app.handle("GET", "/api/session", "", {"origin": "https://health.wayne-apps.online"}, "", {})
+        self.assertEqual(st, 401)
+        self.assertEqual(dict(hd)["Access-Control-Allow-Origin"], "https://health.wayne-apps.online")
+
+    def test_14_safe_next(self):
+        for bad in ("//evil.example/", "https://evil.example/", "javascript:alert(1)"):
+            st, hd, _ = self.post("/login", {"username": "wayne", "password": "correcthorsebatterystaple", "next": bad})
+            self.assertEqual(st, 302)
+            self.assertEqual(dict(hd)["Location"], "/", bad)
+        st, hd, _ = self.post("/login", {"username": "wayne", "password": "wrong", "next": "/admin"})
+        self.assertEqual(st, 200)
+        self.assertIn("用户名或密码不正确", _)
+
+    def test_15_home_and_cors(self):
+        st, hd, _ = self.post("/login", {"username": "wayne", "password": "correcthorsebatterystaple"})
+        sid = dict(hd)["Set-Cookie"].split(";")[0].split("=", 1)[1]
+        st, hd, body = self.app.handle("GET", "/", "", {}, "", {COOKIE: sid})
+        self.assertEqual(st, 200)
+        self.assertIn("wayne", body)
+        self.assertIn("/admin", body)
+        st, hd, _ = self.app.handle("OPTIONS", "/api/session", "", {"origin": "https://www.wayne-apps.online"}, "", {})
+        self.assertEqual(st, 204)
+        self.assertEqual(dict(hd)["Access-Control-Allow-Methods"], "GET, OPTIONS")
+        st, hd, _ = self.app.handle("GET", "/api/session", "", {"origin": "https://evil.example"}, "", {})
+        self.assertNotIn("Access-Control-Allow-Origin", dict(hd))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

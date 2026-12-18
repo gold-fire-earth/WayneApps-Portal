@@ -14,7 +14,7 @@
   ├──► https://www.wayne-apps.online      (本仓库：Caddy file_server 静态伺服)
   ├──► https://fapiaohe.wayne-apps.online (Invoice_Management · FastAPI + Vue 3)
   ├──► https://health.wayne-apps.online   (Health Tracker 日课 · React 18 PWA，Soon)
-  └──► https://id.wayne-apps.online       (统一身份服务 / 未来由云端 Agent 收口登录态)
+  └──► https://id.wayne-apps.online       (统一身份服务：登录 / 登记入住 / 会话 / OAuth2 PKCE)
 ```
 
 两边的唯一耦合是 `tools.json` 里的声明条目。任何一个应用升级或重启，门户与其他应用照常访问。
