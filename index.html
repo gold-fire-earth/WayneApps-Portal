@@ -1,494 +1,197 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>晚潮岛 · 金木犀</title>
-<meta name="description" content="金木犀的个人门户：自己写、自己用的软件，安放在这座海边小岛上。">
-<script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
-</script>
-<style>
-  :root{
-    --paper:#EDF4F2; --ink:#203D39; --muted:#526760;
-    --sea:#24584F; --clay:#BC7656; --line:#CBD9D4;
-    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
-    --serif:"Songti SC","Noto Serif CJK SC",Georgia,serif;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;background:var(--paper);color:var(--ink);
-    font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
-  a{color:inherit;text-decoration:none}
-  a:focus-visible,button:focus-visible,[tabindex]:focus-visible{
-    outline:3px solid var(--clay);outline-offset:5px;border-radius:2px}
-  img{display:block;width:100%;height:100%;object-fit:cover}
-  [hidden]{display:none !important}
-  h1,h2,p{margin:0}
-
-  /* ── 顶栏 ── */
-  header{max-width:1320px;margin:0 auto;padding:30px 40px;
-    display:flex;justify-content:space-between;align-items:center;gap:20px}
-  .brand{font-size:21px;font-weight:600;letter-spacing:.01em;line-height:1.25}
-  .brand small{display:block;font-size:12.5px;font-weight:400;color:var(--muted);
-    font-variant-numeric:normal;letter-spacing:.02em}
-  .brand:hover{color:var(--sea)}
-  nav{display:flex;gap:26px;font-size:14px;align-items:center}
-  nav a{padding:10px 0;border-bottom:1px solid transparent}
-  nav a:hover{border-bottom-color:var(--sea)}
-  nav a.register{border:1px solid var(--line);padding:9px 16px;border-radius:7px}
-  nav a.register:hover{border-color:var(--sea);color:var(--sea)}
-
-  /* ── 主区：左话右图 ── */
-  main{max-width:1280px;margin:0 auto;padding:8px 56px 0}
-  .hero{display:grid;grid-template-columns:minmax(300px,34%) 1fr;gap:56px;align-items:center;
-    padding:22px 0 34px}
-  .portrait{width:54px;height:54px;border-radius:50%;background:#DAE8DF;color:#376454;
-    display:grid;place-items:center;font-family:var(--serif);font-size:25px;margin-bottom:26px}
-  .signature{font-size:15px;color:var(--muted);margin-bottom:14px}
-  .signature b{color:var(--ink);font-weight:600}
-  h1{font-size:clamp(34px,3.6vw,50px);font-weight:500;line-height:1.28;letter-spacing:-.02em}
-  h1 span{color:var(--sea)}
-  .bio{margin-top:22px;font-size:16.5px;line-height:1.95;color:var(--muted);max-width:26em}
-  .actions{display:flex;align-items:center;gap:24px;margin-top:30px}
-  .cta{display:inline-flex;align-items:center;background:var(--sea);color:#fff;
-    padding:13px 26px;border-radius:7px;font-size:16px;font-weight:500;border:0;cursor:pointer;
-    transition:transform .18s ease,background .18s ease}
-  .cta:hover{background:#1c463f;transform:translateY(-1px)}
-  .secondary{font-size:14px;color:var(--muted);border-bottom:1px solid currentColor;padding-bottom:2px}
-  .secondary:hover{color:var(--sea)}
-
-  .visual{min-width:0}
-  .photo{display:block;position:relative;overflow:hidden;border-radius:10px;
-    background:#CFE3DE;aspect-ratio:1.42;cursor:pointer;
-    box-shadow:0 18px 46px rgba(23,52,46,.14)}
-  .photo img{transition:transform .5s cubic-bezier(.2,.6,.2,1)}
-  .photo:hover img{transform:scale(1.015)}
-  .photo .enter-hint{position:absolute;left:0;right:0;bottom:0;padding:34px 22px 16px;
-    display:flex;justify-content:space-between;align-items:flex-end;
-    background:linear-gradient(to top,rgba(16,42,37,.55),transparent);
-    color:#F2F8F5;font-size:13px;opacity:0;transition:opacity .25s}
-  .photo:hover .enter-hint,.photo:focus-visible .enter-hint{opacity:1}
-  .caption{display:flex;justify-content:space-between;gap:16px;font-size:13px;
-    color:var(--muted);margin-top:12px}
-
-  /* ── 应用目录 ── */
-  .apps{max-width:1240px;margin:26px auto 0;padding:26px 56px 46px;border-top:1px solid var(--line)}
-  .apps h2{font-size:23px;font-weight:500;margin-bottom:6px}
-  .apps .lead{font-size:14px;color:var(--muted);margin-bottom:22px}
-  .app-row{display:flex;align-items:baseline;justify-content:space-between;gap:20px;
-    padding:16px 0;border-bottom:1px solid var(--line)}
-  .app-row:last-child{border-bottom:0}
-  .app-row .name{font-size:18px;font-weight:500}
-  .app-row .name small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:3px}
-  .app-row a.name:hover{color:var(--sea)}
-  .app-row .state{font-size:13px;color:#3E6953;white-space:nowrap}
-  .app-row .state.planned{color:var(--muted)}
-  .app-row .row-right{display:flex;align-items:center;gap:16px;white-space:nowrap}
-  .app-row .look{background:none;border:1px solid var(--line);border-radius:6px;
-    padding:7px 13px;font-size:12.5px;color:var(--sea);cursor:pointer}
-  .app-row .look:hover{border-color:var(--sea);background:rgba(36,88,79,.06)}
-  .apps-sub{margin:34px 0 2px;font-size:15px;font-weight:500;color:var(--ink-2);
-    letter-spacing:.04em}
-  .app-row .disabled{color:var(--muted);cursor:default}
-
-  footer{max-width:1240px;margin:0 auto;padding:0 56px 52px;font-size:13px;color:var(--muted)}
-
-  /* ── 岛内 ── */
-  #stage{position:fixed;inset:0;background:#0d1b26;z-index:10}
-  #app{position:absolute;inset:0;cursor:grab}
-  #app:active{cursor:grabbing}
-  canvas{display:block;width:100%;height:100%;outline:none}
-  .hud{position:fixed;inset:0;z-index:20;pointer-events:none}
-  .hud .card{position:absolute;left:24px;top:22px;display:flex;align-items:center;gap:10px;
-    background:rgba(237,244,242,.94);border:1px solid var(--line);border-radius:8px;padding:9px 16px}
-  .hud .card b{font-weight:600;font-size:14px}
-  .hud .card span{font-size:11.5px;color:var(--muted)}
-  .hud .plate{position:absolute;right:24px;top:24px;text-align:right;color:#EAF3EF}
-  .hud .plate b{display:block;font-size:15px;letter-spacing:.1em}
-  .hud .plate span{font-size:11.5px;opacity:.8}
-  .hud .hint{position:absolute;left:26px;bottom:24px;font-size:11.5px;line-height:2;
-    color:rgba(234,243,239,.75);text-shadow:0 1px 6px rgba(0,0,0,.55)}
-  .hud button{border:0;font:inherit;cursor:pointer}
-  .hud .back{position:absolute;right:24px;bottom:24px;pointer-events:auto;
-    background:rgba(237,244,242,.94);color:var(--ink);border:1px solid var(--line);
-    border-radius:7px;padding:10px 16px;font-size:12.5px}
-  .hud .back:hover{border-color:var(--sea);color:var(--sea)}
-  .hud .reset{position:absolute;right:24px;bottom:70px;pointer-events:auto;
-    background:rgba(237,244,242,.94);color:var(--ink);border:1px solid var(--line);
-    border-radius:7px;padding:9px 14px;font-size:12px}
-
-  .tip{position:fixed;z-index:25;pointer-events:none;transform:translate(14px,14px);
-    background:rgba(237,244,242,.96);border:1px solid var(--line);border-radius:7px;
-    padding:6px 11px;font-size:12px;display:flex;gap:8px;align-items:center;
-    opacity:0;transition:opacity .15s}
-  .tip.on{opacity:1}
-  .tip .s{color:var(--muted);font-size:11px}
-
-  .shop{position:fixed;left:24px;bottom:70px;z-index:30;width:320px;
-    background:rgba(237,244,242,.97);border:1px solid var(--line);border-radius:10px;
-    box-shadow:0 18px 44px rgba(16,42,37,.22);overflow:hidden}
-  .shop .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
-    padding:16px 18px 12px;border-bottom:1px solid var(--line)}
-  .shop h2{font-size:16px;font-weight:600}
-  .shop .sub{font-size:12px;color:var(--muted);margin-top:3px}
-  .shop .body{padding:13px 18px 17px}
-  .shop p{font-size:13px;line-height:1.75;color:var(--muted);margin-bottom:13px}
-  .shop .go{display:block;text-align:center;background:var(--sea);color:#fff;
-    padding:10px;border-radius:7px;font-size:13px}
-  .shop .go:hover{background:#1c463f}
-  .shop .go.off{background:transparent;color:var(--muted);border:1px dashed var(--line);cursor:default}
-  .shop .x{background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 6px}
-
-  .boot{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#EFE9DC;
-    color:#2b3a35;font-size:13px;text-align:center;padding:24px}
-  .boot .err{max-width:420px;line-height:1.9}
-  .boot .err code{font-size:12px;background:#e4ded0;padding:2px 6px;border-radius:4px}
-  .boot .retry{margin-top:16px;padding:10px 20px;border-radius:7px;border:0;
-    background:#24584F;color:#fff;font:inherit;cursor:pointer}
-
-  @media (max-width:900px){
-    header{padding:18px 20px}
-    nav{gap:16px;font-size:13px}
-    nav a.register{padding:8px 12px}
-    main{padding:4px 20px 0}
-    .hero{display:flex;flex-direction:column;gap:18px;padding:10px 0 26px}
-    /* 让 .intro 里的子元素变成 .hero 的直接子项，好让 order 生效：
-       按设计文档的顺序 —— 短介绍 → 整岛预览 → 主按钮 → 目录 */
-    .intro{display:contents}
-    .portrait{display:none}
-    .signature{order:1}
-    h1{order:2;font-size:32px}
-    .visual{order:3}
-    .bio{order:4;margin-top:16px;font-size:15.5px}
-    .actions{order:5;margin-top:20px}
-    .apps{padding:22px 20px 36px}
-    footer{padding:0 20px 40px}
-    .shop{left:12px;right:12px;width:auto;bottom:74px}
-    .hud .hint{display:none}
-    /* 移动端底部控件避开安全区，别贴着屏幕边 */
-    .hud .back{bottom:calc(16px + env(safe-area-inset-bottom, 0px));right:14px;padding:11px 18px}
-    .hud .card{left:14px;top:14px;padding:8px 13px}
-    .hud .plate{right:14px;top:16px}
-    .hud .plate b{font-size:14px}
-    .hud .reset{display:none}
-  }
-  @media (prefers-reduced-motion:reduce){
-    *{transition:none !important;animation:none !important}
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Wayne 的个人数字名片与独立应用总台 — 发票盒、日课与统一身份入口。">
+  <meta name="theme-color" content="#090a0d">
+  <title>Wayne · 个人数字名片与应用总台</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <canvas id="kinetic-field" aria-hidden="true"></canvas>
 
-<header>
-  <a class="brand" href="https://github.com/gold-fire-earth" target="_blank" rel="noopener">
-    金木犀<small>gold-fire-earth</small>
-  </a>
-  <nav aria-label="个人链接">
-    <a href="https://github.com/gold-fire-earth" target="_blank" rel="noopener">GitHub</a>
-    <a href="mailto:1131703144@qq.com">联系我</a>
-    <a class="register" id="register" href="#">登记入住</a>
-  </nav>
-</header>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand-link" href="./" aria-label="WayneApps 首页">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>wayne-apps.online</span>
+      </a>
 
-<main>
-  <section class="hero">
-    <div class="intro">
-      <div class="portrait" aria-hidden="true">木</div>
-      <p class="signature">你好，我是<b>金木犀</b>。</p>
-      <h1>写一些软件，<br>也造一座<span>小岛。</span></h1>
-      <p class="bio">我把自己写、自己用的软件，<br>安放在这座海边小岛上。<br>你可以沿着小路，去每间店里看看。</p>
-      <div class="actions">
-        <button class="cta" id="enter">进岛逛逛</button>
-        <a class="secondary" href="#apps">应用目录</a>
+      <nav class="topbar-actions" aria-label="快捷操作">
+        <button type="button" class="ctrl-btn" id="open-cmd" aria-label="打开快捷启动器">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <span class="btn-label-hide-sm">快速跳转</span>
+          <kbd class="kbd">⌘K</kbd>
+        </button>
+
+        <a
+          class="ctrl-btn icon-only"
+          href="https://github.com/gold-fire-earth/WayneApps-Portal"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="访问 WayneApps-Portal GitHub 开源仓库"
+          title="GitHub · gold-fire-earth/WayneApps-Portal"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.592 2 12.253c0 4.528 2.865 8.37 6.839 9.725.5.095.682-.222.682-.493 0-.243-.009-.887-.014-1.741-2.782.619-3.369-1.374-3.369-1.374-.455-1.184-1.11-1.499-1.11-1.499-.908-.636.069-.623.069-.623 1.003.072 1.531 1.056 1.531 1.056.892 1.566 2.341 1.114 2.91.852.091-.662.35-1.114.636-1.37-2.22-.259-4.555-1.138-4.555-5.065 0-1.119.39-2.033 1.029-2.75-.103-.259-.446-1.302.098-2.714 0 0 .84-.276 2.75 1.05A9.38 9.38 0 0 1 12 6.844c.85.004 1.705.118 2.504.345 1.909-1.326 2.748-1.05 2.748-1.05.546 1.412.202 2.455.1 2.714.64.717 1.028 1.631 1.028 2.75 0 3.937-2.339 4.803-4.566 5.057.359.317.678.944.678 1.902 0 1.374-.012 2.482-.012 2.819 0 .274.18.594.688.492C19.138 20.619 22 16.779 22 12.253 22 6.592 17.523 2 12 2Z"/>
+          </svg>
+        </a>
+
+        <button type="button" class="ctrl-btn primary" id="open-id">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+          <span>Wayne ID</span>
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="calling-card" aria-label="个人名片">
+        <div class="surface-card hero-main">
+          <div>
+            <h1 class="hero-title">你好，我是 Wayne。</h1>
+            <p class="hero-bio">
+              独立开发者，喜欢把日常真实痛点做成克制、顺手、长期可维护的小软件。这里的每个工具都独立部署、数据自持，经由同一扇门与统一的身份体系连接。
+            </p>
+          </div>
+
+          <div class="hero-links">
+            <a
+              class="repo-link"
+              href="https://github.com/gold-fire-earth/WayneApps-Portal"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.592 2 12.253c0 4.528 2.865 8.37 6.839 9.725.5.095.682-.222.682-.493 0-.243-.009-.887-.014-1.741-2.782.619-3.369-1.374-3.369-1.374-.455-1.184-1.11-1.499-1.11-1.499-.908-.636.069-.623.069-.623 1.003.072 1.531 1.056 1.531 1.056.892 1.566 2.341 1.114 2.91.852.091-.662.35-1.114.636-1.37-2.22-.259-4.555-1.138-4.555-5.065 0-1.119.39-2.033 1.029-2.75-.103-.259-.446-1.302.098-2.714 0 0 .84-.276 2.75 1.05A9.38 9.38 0 0 1 12 6.844c.85.004 1.705.118 2.504.345 1.909-1.326 2.748-1.05 2.748-1.05.546 1.412.202 2.455.1 2.714.64.717 1.028 1.631 1.028 2.75 0 3.937-2.339 4.803-4.566 5.057.359.317.678.944.678 1.902 0 1.374-.012 2.482-.012 2.819 0 .274.18.594.688.492C19.138 20.619 22 16.779 22 12.253 22 6.592 17.523 2 12 2Z"/>
+              </svg>
+              <span>开源仓库</span>
+              <span class="repo-slug">gold-fire-earth/WayneApps-Portal</span>
+            </a>
+
+            <span class="drag-hint" aria-hidden="true">在空白处移动或按住拖动光标，触发弹簧点阵涟漪</span>
+          </div>
+        </div>
+
+        <aside class="surface-card hero-spec" aria-label="工程参数">
+          <dl class="spec-list">
+            <div class="spec-row">
+              <dt>构建方式</dt>
+              <dd>零框架纯静态 · 原生 Canvas</dd>
+            </div>
+            <div class="spec-row">
+              <dt>网关路由</dt>
+              <dd>共享 Caddy · 自动 HTTPS</dd>
+            </div>
+            <div class="spec-row">
+              <dt>身份收口</dt>
+              <dd>OAuth2 + PKCE（云端统一登录）</dd>
+            </div>
+            <div class="spec-row">
+              <dt>应用清单</dt>
+              <dd>tools.json 实时声明</dd>
+            </div>
+          </dl>
+
+          <div class="spec-footer">
+            <span>FIELD TELEMETRY</span>
+            <span class="coord-readout tabular" id="coord-readout">0000 · 0000</span>
+          </div>
+        </aside>
+      </section>
+
+      <section aria-labelledby="apps-heading">
+        <div class="section-head">
+          <h2 class="section-title" id="apps-heading">精选应用</h2>
+          <span class="section-meta tabular" id="apps-count">加载中…</span>
+        </div>
+
+        <div class="status-banner" id="status-banner" role="alert" hidden></div>
+
+        <div class="apps-grid" id="apps-grid"></div>
+      </section>
+
+      <section class="arch-strip" aria-label="架构与收口说明">
+        <div class="arch-item">
+          <span class="arch-label">应用完全解耦</span>
+          <span class="arch-detail">门户不依赖业务代码，任一子应用重启互不影响</span>
+        </div>
+        <div class="arch-item">
+          <span class="arch-label">统一身份演进</span>
+          <span class="arch-detail">id.wayne-apps.online 配合云端 Agent 统一收口登录态</span>
+        </div>
+        <div class="arch-item">
+          <span class="arch-label">单仓静态直发</span>
+          <span class="arch-detail">服务器 git pull 即上线，无构建链路负担</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-links">
+        <span>© <span id="year" class="tabular">2026</span> wayne-apps.online</span>
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备2026071446号-1</a>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/gold-fire-earth/WayneApps-Portal" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+        <span>Zero-Build · Kinetic Obsidian</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Instant ⌘K Command Palette -->
+  <div class="cmd-backdrop" id="cmd-backdrop" role="dialog" aria-modal="true" aria-label="快捷启动器">
+    <div class="cmd-dialog">
+      <div class="cmd-search-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input type="text" class="cmd-input" id="cmd-input" placeholder="输入应用名、GitHub 或命令…" autocomplete="off" spellcheck="false">
+        <kbd class="kbd">ESC</kbd>
+      </div>
+      <ul class="cmd-list" id="cmd-list" role="listbox" aria-label="命令列表"></ul>
+      <div class="cmd-footer">
+        <span>↑ ↓ 选择 · Enter 执行</span>
+        <span>Zero-latency Launcher</span>
       </div>
     </div>
+  </div>
 
-    <div class="visual">
-      <a class="photo" id="preview" href="#apps" role="button" aria-label="进入晚潮岛">
-        <img src="./assets/island-preview.jpg" alt="晚潮岛全景：便利店、码头与岛上的小路">
-        <span class="enter-hint"><span>晚潮岛</span><span>点击进岛</span></span>
-      </a>
-      <div class="caption"><span>晚潮岛</span><span>从便利店门前，开始散步</span></div>
+  <!-- Wayne ID Unified Identity Sheet -->
+  <div class="id-backdrop" id="id-backdrop" role="dialog" aria-modal="true" aria-labelledby="id-sheet-title">
+    <div class="id-card">
+      <div class="id-card-head">
+        <h2 class="id-card-title" id="id-sheet-title">Wayne ID · 统一身份入口</h2>
+        <button type="button" class="ctrl-btn icon-only" id="close-id" aria-label="关闭窗口">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="id-card-body">
+        门户本身保持纯静态零后端；所有子应用（发票盒、日课等）的用户认证与会话统一由独立身份服务与云端 Agent 收口。
+      </p>
+      <div class="id-card-meta">
+        <div>身份服务：id.wayne-apps.online</div>
+        <div>协议契约：OAuth2 授权码 + PKCE S256</div>
+        <div>当前接入：发票盒（已上线）· 日课（即将接入）</div>
+      </div>
+      <div class="id-card-actions">
+        <a class="ctrl-btn primary" id="go-id-link" href="https://id.wayne-apps.online" target="_blank" rel="noopener noreferrer">前往统一身份</a>
+      </div>
     </div>
-  </section>
-</main>
-
-<section class="apps" id="apps" aria-labelledby="apps-title">
-  <h2 id="apps-title">也可以，直接去店里。</h2>
-  <p class="lead">不想逛岛也没关系，这里能直接到达。</p>
-  <div id="app-list"></div>
-</section>
-
-<footer>金木犀的小岛，慢慢生长。</footer>
-
-<!-- 岛内 -->
-<div id="stage" hidden><div id="app"></div></div>
-
-<div class="boot" id="boot" hidden>
-  <div class="err" id="boot-msg">正在准备这座岛…</div>
-</div>
-
-<div class="hud" id="hud" hidden>
-  <div class="card"><b>金木犀</b><span>gold-fire-earth</span></div>
-  <div class="plate"><b>晚潮岛</b><span id="hud-stat">—</span></div>
-  <div class="hint">拖动旋转 · 滚轮缩放 · WASD 平移</div>
-  <button class="reset" id="reset">复位</button>
-  <button class="back" id="back">返回</button>
-</div>
-
-<div class="tip" id="tip" hidden><span id="tn"></span><span class="s" id="ts"></span></div>
-
-<div class="shop" id="shop" hidden>
-  <div class="head">
-    <div><h2 id="sn"></h2><div class="sub" id="se"></div></div>
-    <button class="x" id="sx" aria-label="关闭">✕</button>
   </div>
-  <div class="body">
-    <p id="sd"></p>
-    <a class="go" id="sgo" href="#">打开</a>
-  </div>
-</div>
 
-<script>
-(function () {
-  var ID_BASE = (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
-    ? 'http://127.0.0.1:8100' : 'https://id.wayne-apps.online';
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  var body = document.body;
-  var stage = document.getElementById('stage');
-  var hud = document.getElementById('hud');
-  var boot = document.getElementById('boot');
-  var bootMsg = document.getElementById('boot-msg');
-  var shop = document.getElementById('shop');
-  var tip = document.getElementById('tip');
-  var loaded = false, exploring = false, bootTimer = null;
-
-  document.getElementById('register').href = ID_BASE + '/register';
-
-  /* ---------- 数据驱动：应用目录 ---------- */
-  import('./data/portal.js').then(function (data) {
-    var list = document.getElementById('app-list');
-    data.apps.forEach(function (app) {
-      var live = app.status === 'live' && /^https:\/\//.test(app.url || '');
-      var row = document.createElement('div');
-      row.className = 'app-row';
-      var name = live ? document.createElement('a') : document.createElement('span');
-      name.className = 'name' + (live ? '' : ' disabled');
-      if (live) { name.href = app.url; name.target = '_blank'; name.rel = 'noopener'; }
-      name.innerHTML = app.name + '<small>' + app.description + '</small>';
-      var right = document.createElement('div');
-      right.className = 'row-right';
-      var state = document.createElement('span');
-      state.className = 'state' + (live ? '' : ' planned');
-      state.textContent = live ? '营业中' : (app.statusNote || '筹备中');
-      right.appendChild(state);
-      if (app.placeId) {
-        var look = document.createElement('button');
-        look.className = 'look';
-        look.type = 'button';
-        look.textContent = '在岛上看看';
-        look.setAttribute('aria-label', '在岛上看看 ' + app.name + ' 的位置');
-        look.addEventListener('click', function () {
-          enter().then(function () {
-            // 等 enter() 里的重新取景（resize + refit）跑完，否则镜头会被复位覆盖
-            setTimeout(function () {
-              if (window.islandFocus) window.islandFocus(app.placeId);
-            }, 800);
-          });
-        });
-        right.appendChild(look);
-      }
-      row.appendChild(name); row.appendChild(right);
-      list.appendChild(row);
-    });
-    // 岛上的地方：没有挂应用的场所也要能从目录直达
-    var rest = data.places.filter(function (p) { return !p.appId; });
-    if (rest.length) {
-      var sub = document.createElement('h3');
-      sub.className = 'apps-sub';
-      sub.textContent = '岛上的地方';
-      list.appendChild(sub);
-      rest.forEach(function (p) {
-        var row = document.createElement('div');
-        row.className = 'app-row';
-        var name = document.createElement('span');
-        name.className = 'name disabled';
-        name.innerHTML = p.title +
-          '<small>' + (p.kind === 'landmark' ? '地标' : '尚未配置应用') + '</small>';
-        var right = document.createElement('div');
-        right.className = 'row-right';
-        var look = document.createElement('button');
-        look.className = 'look';
-        look.type = 'button';
-        look.textContent = '在岛上看看';
-        look.setAttribute('aria-label', '在岛上看看 ' + p.title + ' 的位置');
-        look.addEventListener('click', function () {
-          enter().then(function () {
-            setTimeout(function () { if (window.islandFocus) window.islandFocus(p.id); }, 800);
-          });
-        });
-        right.appendChild(look);
-        row.appendChild(name);
-        row.appendChild(right);
-        list.appendChild(row);
-      });
-    }
-
-    window.__portalData = data;
-  }).catch(function (e) {
-    document.getElementById('app-list').textContent = '应用目录加载失败：' + e.message;
-  });
-
-  /* ---------- 进出岛 ---------- */
-  function showBoot(text) {
-    bootMsg.textContent = text || '正在准备这座岛…';
-    boot.hidden = false;
-  }
-  function hideBoot() { boot.hidden = true; }
-
-  function bootError(text, retry) {
-    bootMsg.innerHTML = '<strong>没能把它加载起来。</strong><br>' + text +
-      (retry ? '<br><button class="retry" id="retry">重试</button>' : '');
-    boot.hidden = false;
-    var btn = document.getElementById('retry');
-    if (btn) btn.addEventListener('click', function () { hideBoot(); enter(); });
-  }
-
-  // 进岛时把首页内容移出可访问树与 Tab 顺序，返回时恢复
-  var pageParts = ['header', 'main', '.apps', 'footer'];
-  function setPageInert(on) {
-    pageParts.forEach(function (sel) {
-      var el = document.querySelector(sel);
-      if (!el) return;
-      if (on) { el.setAttribute('inert', ''); el.setAttribute('aria-hidden', 'true'); }
-      else { el.removeAttribute('inert'); el.removeAttribute('aria-hidden'); }
-    });
-  }
-
-  async function enter() {
-    if (exploring) return;
-    body.classList.add('is-explore');
-    setPageInert(true);
-    stage.hidden = false;
-    hud.hidden = true;
-    showBoot();
-    document.getElementById('enter').disabled = true;
-
-    try {
-      if (!loaded) {
-        loaded = true;
-        await import('./src/main.js');
-        if (!window.islandBoot) throw new Error('场景没有启动');
-        await Promise.race([
-          window.islandBoot,
-          new Promise(function (_, rej) { setTimeout(function () { rej(new Error('加载超时')); }, 30000); })
-        ]);
-      }
-      exploring = true;
-      hud.hidden = false;
-      hideBoot();
-      document.getElementById('enter').disabled = false;
-      if (window.islandMode) window.islandMode('explore');
-      requestAnimationFrame(function () {
-        window.dispatchEvent(new Event('resize'));
-        if (window.islandRefit) window.islandRefit();
-      });
-      document.getElementById('back').focus();
-    } catch (err) {
-      exploring = false;
-      body.classList.remove('is-explore');
-      stage.hidden = true;
-      document.getElementById('enter').disabled = false;
-      bootError(String(err && err.message || err), true);
-    }
-  }
-
-  function exit() {
-    exploring = false;
-    body.classList.remove('is-explore');
-    setPageInert(false);
-    stage.hidden = true;
-    hud.hidden = true;
-    shop.hidden = true;
-    tip.hidden = true;
-    hideBoot();
-    if (window.islandMode) window.islandMode('cover');
-    document.getElementById('enter').focus();
-  }
-
-  document.getElementById('enter').addEventListener('click', enter);
-  document.getElementById('preview').addEventListener('click', function (e) { e.preventDefault(); enter(); });
-  document.getElementById('back').addEventListener('click', exit);
-  document.getElementById('reset').addEventListener('click', function () {
-    if (window.islandRefit) window.islandRefit();
-  });
-  document.getElementById('sx').addEventListener('click', function () { shop.hidden = true; });
-
-  /* ---------- 3D 层回调 ---------- */
-  window.islandHover = function (place) {
-    if (!place || !exploring) { tip.hidden = true; return; }
-    document.getElementById('tn').textContent = place.title;
-    document.getElementById('ts').textContent = place.statusLabel || '';
-    tip.hidden = false;
-  };
-  document.addEventListener('pointermove', function (e) {
-    if (tip.hidden) return;
-    tip.style.left = e.clientX + 'px';
-    tip.style.top = e.clientY + 'px';
-  });
-
-  window.islandSelect = function (place) {
-    tip.hidden = true;
-    var data = window.__portalData;
-    var meta = data && data.placeById ? data.placeById[place.id] : null;
-    var app = meta && meta.appId && data.appById ? data.appById[meta.appId] : null;
-    var action = (meta && data.placeAction) ? data.placeAction(meta) : { label: '尚未开放', disabled: true };
-
-    document.getElementById('sn').textContent = place.title;
-    document.getElementById('se').textContent = app ? app.name : (place.sub || '岛上的建筑');
-    document.getElementById('sd').textContent = app ? app.description : (place.note || '这里目前没有配置应用。');
-    var go = document.getElementById('sgo');
-    if (action.disabled) {
-      go.className = 'go off';
-      go.removeAttribute('href');
-      go.textContent = action.label + (action.note ? ' · ' + action.note : '');
-    } else {
-      go.className = 'go';
-      go.href = action.url;
-      go.target = '_blank';
-      go.rel = 'noopener';
-      go.textContent = action.label;
-    }
-    shop.hidden = false;
-  };
-
-  /* 出图用：?clean=1 隐藏所有 HUD，只留三维画面 */
-  if (new URLSearchParams(location.search).get('clean') === '1') {
-    var st = document.createElement('style');
-    st.textContent = '.hud,.tip,.boot{display:none !important}';
-    document.head.appendChild(st);
-  }
-
-  /* 深链：?place=tax（兼容旧别名） */
-  var want = new URLSearchParams(location.search).get('place');
-  if (new URLSearchParams(location.search).get('explore') === '1') {
-    setTimeout(enter, 350);
-  } else if (want) {
-    setTimeout(function () {
-      enter().then(function () {
-        setTimeout(function () { if (window.islandOpen) window.islandOpen(want); }, 800);
-      });
-    }, 350);
-  }
-
-  /* 页面隐藏时停止渲染 */
-  document.addEventListener('visibilitychange', function () {
-    if (window.islandSetRunning) window.islandSetRunning(!document.hidden && exploring);
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && exploring) exit();
-  });
-})();
-</script>
+  <script src="app.js" defer></script>
 </body>
 </html>

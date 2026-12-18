@@ -1,165 +1,74 @@
-# 晚潮岛 · 金木犀的个人门户
+# WayneApps Portal
 
-一个人的门户：一半是**身份与入口**，一半是一座**可以走进去的现代海岛度假村**。
-岛上每栋营业中的建筑对应一个真实项目，点进去就是那个项目本身。
+`www.wayne-apps.online` 的个人数字名片与应用总台：纯静态、零构建步骤，改完文件刷新即生效。
 
-> 本文件取代旧版门户说明。设计约束见 [DESIGN.md](DESIGN.md)，
-> 三维场景细节见 [ISLAND.md](ISLAND.md)。
+> 开源仓库：[gold-fire-earth/WayneApps-Portal](https://github.com/gold-fire-earth/WayneApps-Portal)
 
----
+## 它和子应用是什么关系
 
-## 一、这是什么
+**独立项目，互不依赖代码。** 门户负责「个人名片展示 + 应用入口总台 + 统一身份入口引导」，各业务应用独立运行与部署。
 
-| 层 | 内容 |
-|---|---|
-| **首页** | 我是谁、这里有什么、怎么进岛。真实身份、真实链接、真实状态 |
-| **岛内** | 实时 Three.js 场景，可旋转缩放；建筑可拾取，弹出详情卡 |
-| **应用目录** | 与 3D 等价的 DOM 导航。分两段：**应用**（有 appId，带状态与外部链接）与**岛上的地方**（无应用，只能进岛看位置），保证任何建筑被遮挡时仍可直达 |
-| **身份服务** | `id/`：登记入住、通行证签发。与门户同时发布，但是独立进程 |
+```
+浏览器
+  │
+  ├──► https://www.wayne-apps.online      (本仓库：Caddy file_server 静态伺服)
+  ├──► https://fapiaohe.wayne-apps.online (Invoice_Management · FastAPI + Vue 3)
+  ├──► https://health.wayne-apps.online   (Health Tracker 日课 · React 18 PWA，Soon)
+  └──► https://id.wayne-apps.online       (统一身份服务 / 未来由云端 Agent 收口登录态)
+```
 
-首页的预览图**必须来自最终真实 3D 场景的同一机位**，不能用效果图冒充。
+两边的唯一耦合是 `tools.json` 里的声明条目。任何一个应用升级或重启，门户与其他应用照常访问。
 
-## 二、跑起来
+## 文件结构
+
+```
+index.html    语义化页面结构（个人名片 + 应用展台 + ⌘K 启动器 + Wayne ID 说明面板）
+styles.css    Kinetic Obsidian 设计系统样式表（暗房色板、响应式、动效降级）
+app.js        弹簧物理 Canvas 点阵场、tools.json 动态渲染、零延迟 ⌘K 快捷键启动器
+tools.json    应用清单（唯一数据源，cache: "no-store"）
+DESIGN.md     Kinetic Obsidian 设计规范与去 AI 味约束
+id/           独立统一身份服务（Python stdlib，部署静态站时需在 Caddy 屏蔽 /id/*）
+```
+
+## 本地预览
+
+`tools.json` 通过 `fetch` 加载，直接双击 `index.html` 会被浏览器拦，起一个本地静态服务即可：
 
 ```bash
-python3 -m http.server 8080        # 门户
-https://127.0.0.1:8080/            # 首页
-https://127.0.0.1:8080/?explore=1  # 直接进岛
-
-cd id && ID_PORT=8100 \
-ID_OWNER_USERNAME=wayne ID_OWNER_PASSWORD='…' \
-ID_BOOTSTRAP_CLIENT_SECRET='…' \
-python3 serve.py                   # 身份服务（零第三方依赖）
+cd WayneApps-Portal
+python3 -m http.server 8080
+# 打开 http://localhost:8080
 ```
 
-## 三、目录
+## 新增或更新应用
 
-```
-index.html          首页（海边来信版式）+ 岛内容器
-data/               门户数据：apps / places / districts / plots
-src/                三维场景（原生 ES modules，无构建）
-  core.js           调色板、材质、几何辅助、招牌贴图
-  terrain.js        地形：高度场、岩岸、沙滩、海汊、海面与泡沫、路径、植被、道具
-  district.js       建筑与地标：税务所 / 诊所 / 会馆 / 旧祠组 / 桥 / 码头
-  konbini.js        便利店（细节基准，原模型保留）
-  environment.js    天空、光照（天球在圆形岛模式下关闭）
-  main.js           组装、相机取景、拾取、聚焦、性能面板
-  outline.js        描边后处理
-  base.js / blocks.js / street.js / props.js
-                    旧方形底座时期的模块，当前未挂载，留待清理
-vendor/             Three.js 0.170 + addons
-id/                 统一身份服务（见 id/README.md）
-island-preview.jpg  首页预览图（从真实场景导出）
-```
+只改 `tools.json`，不用动 HTML/JS：
 
-## 四、数据：四张表，一份事实
-
-目录、3D 拾取、详情卡、深链**共用同一份数据**，不允许各自维护一份。
-
-```
-apps       哪个软件、什么状态、去哪
-places     在哪个建筑或遗迹、如何被选中、机位
-districts  分区（生活台地 / 港湾服务区 / 旧祠海岬 / 背侧未来区）
-plots      地块容量、占用、保护区约束
-```
-
-稳定 id 规则：
-
-- `apps.id` 用项目 id（`fapiaohe`、`ming`），**永远不改**
-- `places.placeId` 不因位置调整而重命名
-- 分享链接用 `?place=<placeId>`，迁移时保留 `placeAliases`（例如旧 `bath` → `shrine`）
-
-**场所可由一组近邻对象组成**：ming 的旧祠、石像、石盘共用 `placeId = shrine`，不算三栋建筑。
-
-### 营业状态机
-
-| 状态 | 含义 | 界面 |
+| 字段 | 必填 | 说明 |
 |---|---|---|
-| `live` | 已上线且有合法 https 地址 | 加入「已营业」目录，详情有真实进入链接 |
-| `planned` | 筹备中 | 有场景价值的地标保留，详情写「筹备中」，动作禁用 |
-| `maintenance` | 维护中 | 保留地标，说明维护；**不靠浏览器探测判定停业** |
-| `retired` | 退役 | 退出营业目录，保留跳转与场所更新策略 |
-| 纯地标 | 不属于任何应用 | 不写「筹备中」，**不计入应用数量** |
+| `name` | 是 | 应用中文名 |
+| `desc` | 是 | 简短定位说明 |
+| `url` | 否 | 协议相对链接 `//<name>.wayne-apps.online` |
+| `status` | 是 | `live` 可点击进入；`soon` 渲染为虚线筹备态 |
+| `order` | 是 | 数字，越小越靠前 |
+| `enName` | 否 | 英文副标题 |
+| `tag` | 否 | 分类标签（未填 `stack` 时兜底显示） |
+| `glyph` | 否 | 卡片左上角单字印记 |
+| `accent` | 否 | 产品主题印记色：`crimson`（发票盒）或 `jade`（日课） |
+| `stack` | 否 | 技术栈数组，如 `["FastAPI", "SQLite WAL", "Vue 3"]` |
+| `highlights` | 否 | 核心能力一句话摘要 |
+| `sso` | 否 | 身份接入状态说明（`soon` 状态卡片底部展示） |
 
-上线不是切一个布尔值：URL、状态、门牌、目录、说明、入口动作、分享路径必须同时核对。
-**建模时的亮灯不代表服务健康。**
+## 部署（服务器侧）
 
-## 五、当前映射
+约定 checkout 在 `/srv/apps/portal`：
 
-| place | 建筑 | app | 状态 |
-|---|---|---|---|
-| `tax` | 税务事务所（码头旁） | `fapiaohe` 发票盒 | `live` → fapiaohe.wayne-apps.online |
-| `shrine` | 海岬旧祠 + 神像 + 星盘石台 | `ming` | `planned`，`url: null` |
-| `store` | 木犀便利店 | 无 | 纯地标，「关于岛主」→ GitHub |
-| — | 公共会馆、诊所 | 未配置 | 空间体量候选，不因图上有房子就声称已开业 |
+```bash
+cd /srv/apps/portal && git pull
+# 纯静态，无需构建与重启；Caddy 的 www 站点 root 指向该目录
+# 注意：Caddy 侧需继续屏蔽 /id/*，避免暴露统一身份服务源码与本地数据
+```
 
-## 六、扩建规则
+## 设计与约束
 
-三级，按顺序判断：
-
-**A. 原建筑的新入口或院落** —— 同一项目加子功能，优先用既有场所，不建新楼。
-
-**B. 主岛少量添建** —— 独立新项目上线时，从预留的路旁/台地边缘地块选址。
-地块绑定 footprint、高度上限、可达路径、视线与保护区约束。
-**未启用的地块就是草坡/林地**，不显示网格、不挂「空商铺」、不满岛施工牌。
-
-**C. 新区域** —— 主岛再添建会破坏大沙滩、海汊、草坡留白时，才开发背侧小岬角/附属岛，
-用栈桥或渡船连接。**不把既有岛等比放大，不把原建筑重新排队。**
-
-没有「永远只有六栋」的上限，也不承诺无限塞进一张总览。每次扩建先检查遮挡、负空间、路径和性能。
-
-### 保护区（不可作商业地块）
-
-前侧完整沙滩 · 主要海汊与桥口 · 岛的标志性高差 · 旧祠周边古迹景观 · 主视角到便利店/码头的识别视线。
-
-## 七、开发与部署职责
-
-| | 开发端（本仓库） | 部署端（云服务器 agent） |
-|---|---|---|
-| 手段 | 改代码、跑本地服务、截图验证、`git push` | `git pull`、改网关、重建容器、健康检查 |
-| 不做 | 改线上数据、在服务器上改源码 | **写业务代码、改 schema、动 data/** |
-
-**仓库即产物**：开发端生产，部署端只消费 git。
-
-⚠️ 仓库根目录由 Caddy `file_server` 直接对外发布，`id/` 必须在网关屏蔽
-（`handle /id/* { respond 404 }`），否则服务端源码与数据库会被下载。
-
-## 八、性能与降级
-
-场景在 1440×1000 下的实测（本机）：
-
-| 指标 | 数值 |
-|---|---|
-| 帧率 | 60 fps |
-| draw calls | 2922 |
-| 三角面 | 492k |
-| 几何体 / 纹理 | 497 / 56 |
-
-已经做过的优化：
-
-- **地形小物件合批**：岩石、草簇、灌木、岸边泡沫按材质合并（4000+ → 3252）
-- **建筑按材质合并**：每栋楼的窗框、台阶、檐口、屋顶设备合成少数 mesh（3252 → 2922），
-  合并后仍挂 `userData.place`，拾取不变
-- **阴影贴图**在第 3 帧后停止更新
-- **描边调淡**：strength 0.45 / thickness 0.62（设计文档要求避免粗黑描边）
-
-降级开关（可组合）：
-
-| 参数 | 作用 |
-|---|---|
-| `?low=1` | 关阴影、关 Bloom、像素比降到 1 |
-| `?outline=0` | 关描边 pass（省约 27% 绘制量，2120 draw calls） |
-| `?stats=1` | 左下角显示帧率与渲染统计 |
-
-`?low=1&outline=0` 是给低端设备的完整降级路径。
-后续若继续优化，优先把旧祠组（鸟居、石像、石盘同属 `shrine`）也合并。
-
-
-## 九、已知问题（待修）
-
-- `index.html` 首次进入时给 `#stage` 设内联 `display:block`，退出只移除 body class → 3D 仍遮住首页
-- ~~动态加载 `src/main.js` 没有 error handler~~ **已修**：改为 `window.islandBoot` Promise + 超时 + 错误页 + 重试
-- 返回首页/页面隐藏时没有停止渲染与清理
-- 便利店在 `pickTargets` 内，但高亮 `meshesOf` 只遍历 `shops.group`
-- 原始 click 直接拾取，拖动结束会误触；WASD 未限制在岛内与非输入焦点
-- 文档曾与实现不一致——本文件按**最终行为**编写，不把计划当实测
+详见 [DESIGN.md](DESIGN.md)。核心原则：零构建、零重型组件库、原生弹簧点阵交互、零延迟 `⌘K` 启动器、严格对比度与无障碍降级。

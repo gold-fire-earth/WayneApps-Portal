@@ -1,6 +1,6 @@
 .DS_Store
-shots/
-design-demos/
+
+# Independent identity service runtime
 id/data/
 id/.venv/
 *.pyc
