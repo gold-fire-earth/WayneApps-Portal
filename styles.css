@@ -149,12 +149,20 @@ button {
   color: var(--ink);
 }
 
-.status-dot {
+.status-dot,
+.account-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--accent-live);
   flex-shrink: 0;
+}
+
+.ctrl-btn.is-signed-in {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-strong);
+  font-weight: 500;
 }
 
 .topbar-actions {

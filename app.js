@@ -515,9 +515,15 @@
    * 5. Wayne ID Unified Identity Sheet (Pre-wired slot for future cloud Agent)
    * ------------------------------------------------------------------------- */
   const idBackdrop = document.getElementById("id-backdrop");
-  const openIdBtn = document.getElementById("open-id");
   const closeIdBtn = document.getElementById("close-id");
   const goIdLink = document.getElementById("go-id-link");
+  const accountLink = document.getElementById("account-link");
+  const accountLabel = document.getElementById("account-link-label");
+  const accountDot = document.getElementById("account-dot");
+  const accountLock = document.getElementById("account-lock");
+  const LOGIN_HREF = `${ID_URL}/login?next=${encodeURIComponent(location.origin + "/")}`;
+  const LOGOUT_HREF = `${ID_URL}/logout?post_logout_redirect_uri=${encodeURIComponent(location.origin + "/")}`;
+  let currentUser = null;
 
   function openIdSheet() {
     if (!idBackdrop) return;
@@ -531,32 +537,59 @@
     idBackdrop.classList.remove("open");
   }
 
-  if (openIdBtn) openIdBtn.addEventListener("click", openIdSheet);
   if (closeIdBtn) closeIdBtn.addEventListener("click", closeIdSheet);
 
-  const accountLink = document.getElementById("account-link");
-  const accountLabel = document.getElementById("account-link-label");
-  const LOGIN_HREF = `${ID_URL}/login?next=${encodeURIComponent(location.origin + "/")}`;
-
   function applyAccount(me) {
-    if (me && me.preferred_username) {
-      if (accountLabel) accountLabel.textContent = `已登录 · ${me.preferred_username}`;
+    currentUser = me && me.preferred_username ? me : null;
+    if (currentUser) {
+      if (accountLabel) accountLabel.textContent = currentUser.preferred_username;
+      if (accountDot) accountDot.hidden = false;
+      if (accountLock) accountLock.hidden = true;
       if (accountLink) {
+        accountLink.classList.remove("primary");
+        accountLink.classList.add("is-signed-in");
         accountLink.href = ID_URL;
-        accountLink.title = `Wayne ID · 住户 #${String(me.resident_no ?? "").padStart(3, "0")}`;
+        accountLink.title = `Wayne ID · ${currentUser.preferred_username}`;
       }
       if (goIdLink) {
         goIdLink.href = ID_URL;
-        goIdLink.textContent = `已登录 · ${me.preferred_username}`;
+        goIdLink.textContent = "进入账号中心";
+      }
+      const actions = document.querySelector(".id-card-actions");
+      if (actions && !document.getElementById("id-logout-link")) {
+        const logout = document.createElement("a");
+        logout.id = "id-logout-link";
+        logout.className = "ctrl-btn";
+        logout.href = LOGOUT_HREF;
+        logout.textContent = "退出登录";
+        actions.prepend(logout);
       }
     } else {
       if (accountLabel) accountLabel.textContent = "登录";
-      if (accountLink) accountLink.href = LOGIN_HREF;
+      if (accountDot) accountDot.hidden = true;
+      if (accountLock) accountLock.hidden = false;
+      if (accountLink) {
+        accountLink.classList.add("primary");
+        accountLink.classList.remove("is-signed-in");
+        accountLink.href = LOGIN_HREF;
+        accountLink.title = "登录 Wayne ID";
+      }
       if (goIdLink) {
         goIdLink.href = LOGIN_HREF;
-        goIdLink.textContent = "登录统一身份";
+        goIdLink.textContent = "登录 Wayne ID";
       }
+      const oldLogout = document.getElementById("id-logout-link");
+      if (oldLogout) oldLogout.remove();
     }
+  }
+
+  if (accountLink) {
+    accountLink.addEventListener("click", (e) => {
+      if (currentUser) {
+        e.preventDefault();
+        openIdSheet();
+      }
+    });
   }
 
   if (goIdLink) goIdLink.href = LOGIN_HREF;
