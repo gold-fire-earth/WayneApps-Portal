@@ -1,8 +1,9 @@
-/* WayneApps Portal · Interactive Kinetic Field, Tools Loader & Instant ⌘K Launcher */
+/* Wayne Studio V2 · Prompt-Driven Exhibition, Kinetic Canvas, Tools Loader & ⌘K Launcher */
 
 (() => {
   const REPO_URL = "https://github.com/gold-fire-earth/WayneApps-Portal";
   const ID_URL = "https://id.wayne-apps.online";
+  const EDITION_STORAGE_KEY = "wayne_portal_edition";
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
@@ -23,10 +24,320 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 2. Spring-Physics Kinetic Dot Field (supports cursor glide & drag ripples)
+   * 2. Edition State & Open Prompt Exhibition Loader (prompts/manifest.json)
+   * ------------------------------------------------------------------------- */
+  const FALLBACK_MANIFEST = {
+    defaultEdition: "cyanotype-archive",
+    editions: [
+      {
+        id: "woodblock-atelier",
+        code: "01",
+        name: "和纸木刻",
+        enName: "Woodblock Atelier",
+        badge: "木刻新版画",
+        medium: "高透光和纸 · 墨蓝卷浪黑松 · 印泥朱砂 #C84231",
+        themeColor: "#F4F8FB",
+        promptFile: "prompts/01-woodblock-atelier/DESIGN_PROMPT.md",
+        palette: ["#F4F8FB", "#12396B", "#C84231", "#040F20"]
+      },
+      {
+        id: "kinetic-obsidian",
+        code: "02",
+        name: "黑曜石工作台",
+        enName: "Kinetic Obsidian",
+        badge: "V1 经典",
+        medium: "深空黑曜石 · 全域弹簧点阵 · 单色工程秩序",
+        themeColor: "#090a0d",
+        promptFile: "prompts/02-kinetic-obsidian/DESIGN_PROMPT.md",
+        palette: ["#090a0d", "#14161c", "#e4e8f0", "#34d399"]
+      },
+      {
+        id: "cyanotype-archive",
+        code: "03",
+        name: "普鲁士蓝晒",
+        enName: "Cyanotype Archive",
+        badge: "默认展陈",
+        public: true,
+        medium: "深普鲁士蓝晒 · 暖白棉纸 · 植物与刻度反白剪影",
+        themeColor: "#0E3A6E",
+        promptFile: "prompts/03-cyanotype-archive/DESIGN_PROMPT.md",
+        palette: ["#0E3A6E", "#1E56A0", "#F8F6F0", "#FFFFFF"]
+      }
+    ]
+  };
+
+  let defaultEditionId = FALLBACK_MANIFEST.defaultEdition;
+  let editions = FALLBACK_MANIFEST.editions.slice();
+  let publicEditionIds = new Set(editions.filter((e) => e.public !== false).map((e) => e.id));
+  let isAdminUser = false;
+  let activeEditionId = document.documentElement.getAttribute("data-edition") || defaultEditionId;
+  const adminVisBar = document.getElementById("admin-visibility-bar");
+  const saveVisBtn = document.getElementById("save-visibility-btn");
+
+  function getAvailableEditions() {
+    if (isAdminUser) return editions;
+    const list = editions.filter((ed) => publicEditionIds.has(ed.id));
+    return list.length ? list : [editions[0]];
+  }
+  let inspectedEditionId = activeEditionId;
+  const promptCache = new Map();
+
+  const metaThemeColor = document.getElementById("meta-theme-color");
+  const editionPillLabel = document.getElementById("edition-pill-label");
+  const deskEditionNote = document.getElementById("desk-edition-note");
+  const promptsBackdrop = document.getElementById("prompts-backdrop");
+  const editionListEl = document.getElementById("edition-list");
+  const readerFileEl = document.getElementById("reader-file");
+  const readerCodeEl = document.getElementById("reader-code");
+  const copyPromptBtn = document.getElementById("copy-prompt-btn");
+  const applyEditionBtn = document.getElementById("apply-edition-btn");
+
+  let repaintCanvas = () => {};
+
+  function getEditionById(id) {
+    return editions.find((ed) => ed.id === id) || editions[0];
+  }
+
+  function applyEdition(id, { persist = true, silent = false } = {}) {
+    const ed = getEditionById(id);
+    if (!ed) return;
+    activeEditionId = ed.id;
+    document.documentElement.setAttribute("data-edition", ed.id);
+    if (metaThemeColor && ed.themeColor) {
+      metaThemeColor.setAttribute("content", ed.themeColor);
+    }
+    if (editionPillLabel) editionPillLabel.textContent = ed.name;
+    if (deskEditionNote) deskEditionNote.textContent = `当前展陈：${ed.code} · ${ed.name}`;
+
+    if (persist) {
+      try {
+        localStorage.setItem(EDITION_STORAGE_KEY, ed.id);
+      } catch (e) {}
+      try {
+        const url = new URL(window.location.href);
+        if (ed.id === defaultEditionId) {
+          url.searchParams.delete("edition");
+        } else {
+          url.searchParams.set("edition", ed.id);
+        }
+        window.history.replaceState({}, "", url.toString());
+      } catch (e) {}
+    }
+
+    repaintCanvas();
+    renderEditionList();
+    syncApplyButton();
+    buildCommandItems();
+    if (!silent) showToast(`已切换至「${ed.code} · ${ed.name}」展陈`);
+  }
+
+  function syncApplyButton() {
+    if (!applyEditionBtn) return;
+    const isCurrent = inspectedEditionId === activeEditionId;
+    applyEditionBtn.textContent = isCurrent ? "已应用当前风格" : "应用此提示词展陈";
+    applyEditionBtn.disabled = isCurrent;
+  }
+
+  async function inspectEdition(id) {
+    const ed = getEditionById(id);
+    if (!ed) return;
+    inspectedEditionId = ed.id;
+    renderEditionList();
+    syncApplyButton();
+
+    if (readerFileEl) readerFileEl.textContent = ed.promptFile;
+    if (readerCodeEl) readerCodeEl.textContent = "正在读取提示词原稿…";
+
+    if (promptCache.has(ed.promptFile)) {
+      if (readerCodeEl) readerCodeEl.textContent = promptCache.get(ed.promptFile);
+      return;
+    }
+
+    try {
+      const res = await fetch(ed.promptFile, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      promptCache.set(ed.promptFile, text);
+      if (inspectedEditionId === ed.id && readerCodeEl) {
+        readerCodeEl.textContent = text;
+      }
+    } catch (err) {
+      if (readerCodeEl) {
+        readerCodeEl.textContent = `提示词文件读取失败（${err.message}）。请通过 HTTP 静态服务访问页面以加载本地 Markdown 文件。`;
+      }
+    }
+  }
+
+  function renderEditionList() {
+    if (!editionListEl) return;
+    editionListEl.innerHTML = "";
+    if (adminVisBar) adminVisBar.hidden = !isAdminUser;
+
+    getAvailableEditions().forEach((ed) => {
+      const card = document.createElement("div");
+      card.className = `edition-option${ed.id === inspectedEditionId ? " is-selected" : ""}`;
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+
+      const head = document.createElement("div");
+      head.className = "edition-option-head";
+      const name = document.createElement("span");
+      name.className = "edition-option-name";
+      name.textContent = `${ed.code} · ${ed.name}`;
+      const badge = document.createElement("span");
+      badge.className = "edition-option-badge";
+      const isPublic = publicEditionIds.has(ed.id);
+      badge.textContent = ed.id === activeEditionId ? "当前使用" : (isAdminUser && !isPublic ? "仅管理员" : ed.badge);
+      head.append(name, badge);
+
+      const medium = document.createElement("p");
+      medium.className = "edition-option-medium";
+      medium.textContent = ed.medium;
+
+      const foot = document.createElement("div");
+      foot.className = "edition-swatches";
+      const dots = document.createElement("div");
+      dots.className = "edition-swatch-dots";
+      (ed.palette || []).forEach((hex) => {
+        const dot = document.createElement("i");
+        dot.style.backgroundColor = hex;
+        dots.append(dot);
+      });
+      foot.append(dots);
+
+      if (isAdminUser) {
+        const label = document.createElement("label");
+        label.className = "admin-vis-toggle";
+        label.addEventListener("click", (e) => e.stopPropagation());
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = isPublic;
+        cb.addEventListener("change", () => {
+          if (cb.checked) {
+            publicEditionIds.add(ed.id);
+          } else if (publicEditionIds.size > 1) {
+            publicEditionIds.delete(ed.id);
+          } else {
+            cb.checked = true;
+            showToast("至少需要保留 1 套对访客可见的主题");
+          }
+          renderEditionList();
+        });
+        const txt = document.createElement("span");
+        txt.textContent = "访客可见";
+        label.append(cb, txt);
+        foot.append(label);
+      }
+
+      card.append(head, medium, foot);
+      const selectEd = () => {
+        inspectEdition(ed.id);
+        applyEdition(ed.id);
+      };
+      card.addEventListener("click", selectEd);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectEd();
+        }
+      });
+      editionListEl.append(card);
+    });
+  }
+
+  function enforceVisibleEdition() {
+    const allowed = getAvailableEditions();
+    if (!allowed.some((ed) => ed.id === activeEditionId)) {
+      applyEdition(allowed[0].id, { persist: false, silent: true });
+    } else {
+      renderEditionList();
+      buildCommandItems();
+    }
+  }
+
+  if (saveVisBtn) {
+    saveVisBtn.addEventListener("click", async () => {
+      const list = Array.from(publicEditionIds);
+      try {
+        const res = await fetch(`${ID_URL}/api/portal/editions`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ visible_editions: list })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast(`已保存：当前对访客开放 ${list.length} 套展陈主题`);
+      } catch (err) {
+        showToast(`保存失败（${err.message}），请确认已登录管理员账号`);
+      }
+    });
+  }
+
+  function openPromptsSheet() {
+    if (!promptsBackdrop) return;
+    closeCmd();
+    closeIdSheet();
+    promptsBackdrop.classList.add("open");
+    inspectEdition(activeEditionId);
+  }
+
+  function closePromptsSheet() {
+    if (!promptsBackdrop) return;
+    promptsBackdrop.classList.remove("open");
+  }
+
+  ["open-prompts", "hero-open-prompt", "closing-prompt-btn", "footer-open-prompts"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", openPromptsSheet);
+  });
+
+  const closePromptsBtn = document.getElementById("close-prompts");
+  if (closePromptsBtn) closePromptsBtn.addEventListener("click", closePromptsSheet);
+  if (promptsBackdrop) {
+    promptsBackdrop.addEventListener("click", (e) => {
+      if (e.target === promptsBackdrop) closePromptsSheet();
+    });
+  }
+  if (applyEditionBtn) {
+    applyEditionBtn.addEventListener("click", () => applyEdition(inspectedEditionId));
+  }
+  if (copyPromptBtn) {
+    copyPromptBtn.addEventListener("click", () => {
+      const text = readerCodeEl?.textContent || "";
+      navigator.clipboard?.writeText(text)
+        .then(() => showToast("已复制当前 DESIGN_PROMPT.md"))
+        .catch(() => showToast("复制失败，请手动选中复制"));
+    });
+  }
+
+  async function loadPromptManifest() {
+    try {
+      const res = await fetch("prompts/manifest.json", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.defaultEdition) defaultEditionId = data.defaultEdition;
+      if (Array.isArray(data.editions) && data.editions.length) {
+        editions = data.editions;
+        publicEditionIds = new Set(editions.filter((e) => e.public !== false).map((e) => e.id));
+      }
+    } catch (e) {}
+    try {
+      const visRes = await fetch(`${ID_URL}/api/portal/editions`, { cache: "no-store" });
+      if (visRes.ok) {
+        const visData = await visRes.json();
+        if (Array.isArray(visData.visible_editions) && visData.visible_editions.length) {
+          publicEditionIds = new Set(visData.visible_editions);
+        }
+      }
+    } catch (e) {}
+    enforceVisibleEdition();
+    applyEdition(activeEditionId, { persist: false, silent: true });
+  }
+
+  /* -------------------------------------------------------------------------
+   * 3. Spring-Physics Kinetic Dot Field (adapts palette to active edition)
    * ------------------------------------------------------------------------- */
   const canvas = document.getElementById("kinetic-field");
-  const coordEl = document.getElementById("coord-readout");
   if (canvas && canvas.getContext) {
     const ctx = canvas.getContext("2d");
     let width = 0;
@@ -46,8 +357,9 @@
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const rect = canvas.getBoundingClientRect();
+      width = rect.width || window.innerWidth;
+      height = rect.height || window.innerHeight;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -56,15 +368,15 @@
 
     function pushRipple(x, y, strength = 1) {
       if (reducedMotion) return;
-      ripples.push({ x, y, r: 6, maxR: 220 * strength, alpha: 0.42 * strength });
+      ripples.push({ x, y, r: 6, maxR: 210 * strength, alpha: 0.4 * strength });
       if (ripples.length > 8) ripples.shift();
       ensureLoop();
     }
 
     function renderFrame(staticOnly = false) {
       ctx.clearRect(0, 0, width, height);
+      const isDark = activeEditionId === "kinetic-obsidian";
 
-      // Spring interpolation toward target pointer (feels weighted, not mechanical)
       if (!staticOnly && pointer.active) {
         const stiffness = pointer.dragging ? 0.22 : 0.14;
         const damping = 0.76;
@@ -75,19 +387,16 @@
       }
 
       const speed = Math.hypot(pointer.vx, pointer.vy);
-      const radius = pointer.dragging ? 230 : 185;
-      const gap = width < 640 ? 34 : 30;
+      const radius = pointer.dragging ? 220 : 175;
+      const gap = width < 640 ? 36 : 32;
       const offsetX = (width % gap) / 2;
       const offsetY = (height % gap) / 2;
 
-      // Update ripples
       for (let i = ripples.length - 1; i >= 0; i--) {
         const rp = ripples[i];
         rp.r += 4.6;
         rp.alpha *= 0.94;
-        if (rp.alpha < 0.015 || rp.r > rp.maxR) {
-          ripples.splice(i, 1);
-        }
+        if (rp.alpha < 0.015 || rp.r > rp.maxR) ripples.splice(i, 1);
       }
 
       for (let gx = offsetX; gx <= width; gx += gap) {
@@ -102,10 +411,9 @@
             const dist = Math.hypot(rx, ry);
             if (dist < radius && dist > 0.001) {
               const falloff = 1 - dist / radius;
-              const pull = falloff * falloff * (pointer.dragging ? 12 : 6.5);
-              // Subtle drag shear along pointer velocity
-              dx += (rx / dist) * -pull + pointer.vx * falloff * 0.22;
-              dy += (ry / dist) * -pull + pointer.vy * falloff * 0.22;
+              const pull = falloff * falloff * (pointer.dragging ? 11 : 6);
+              dx += (rx / dist) * -pull + pointer.vx * falloff * 0.2;
+              dy += (ry / dist) * -pull + pointer.vy * falloff * 0.2;
               energy = Math.max(energy, falloff);
             }
           }
@@ -117,21 +425,37 @@
             if (band < 34) {
               const wave = (1 - band / 34) * rp.alpha;
               if (dist > 0.001) {
-                dx += ((gx - rp.x) / dist) * wave * 12;
-                dy += ((gy - rp.y) / dist) * wave * 12;
+                dx += ((gx - rp.x) / dist) * wave * 11;
+                dy += ((gy - rp.y) / dist) * wave * 11;
               }
-              energy = Math.max(energy, wave * 1.4);
+              energy = Math.max(energy, wave * 1.35);
             }
           }
 
-          const alpha = Math.min(0.75, 0.11 + energy * 0.48 + (speed > 2 ? energy * 0.12 : 0));
-          const size = 1 + energy * 1.35;
-          ctx.fillStyle = energy > 0.15
-            ? `rgba(196, 214, 245, ${alpha.toFixed(3)})`
-            : `rgba(154, 162, 177, ${alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(gx + dx, gy + dy, size, 0, Math.PI * 2);
-          ctx.fill();
+          if (isDark) {
+            const alpha = Math.min(0.72, 0.11 + energy * 0.48 + (speed > 2 ? energy * 0.12 : 0));
+            const size = 1 + energy * 1.3;
+            ctx.fillStyle = energy > 0.15
+              ? `rgba(196, 214, 245, ${alpha.toFixed(3)})`
+              : `rgba(154, 162, 177, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(gx + dx, gy + dy, size, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (activeEditionId === "cyanotype-archive") {
+            const alpha = Math.min(0.45, 0.09 + energy * 0.28);
+            const size = 0.9 + energy * 1.1;
+            ctx.fillStyle = `rgba(248, 246, 240, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(gx + dx, gy + dy, size, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const alpha = Math.min(0.36, 0.075 + energy * 0.24);
+            const size = 0.9 + energy * 1.1;
+            ctx.fillStyle = `rgba(22, 44, 70, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(gx + dx, gy + dy, size, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
 
@@ -152,6 +476,7 @@
       rafId = requestAnimationFrame(() => renderFrame(false));
     }
 
+    repaintCanvas = () => resize();
     resize();
     window.addEventListener("resize", resize);
 
@@ -165,23 +490,10 @@
         pointer.active = true;
         pointer.tx = e.clientX;
         pointer.ty = e.clientY;
-
-        if (coordEl) {
-          coordEl.textContent = `${String(Math.round(e.clientX)).padStart(4, "0")} · ${String(Math.round(e.clientY)).padStart(4, "0")}`;
-        }
-
         if (pointer.dragging && performance.now() - lastRippleTime > 110) {
           lastRippleTime = performance.now();
           pushRipple(e.clientX, e.clientY, 0.72);
         }
-
-        // Update pointer-tracked spotlight on cards
-        document.querySelectorAll(".surface-card").forEach((card) => {
-          const rect = card.getBoundingClientRect();
-          card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-          card.style.setProperty("--my", `${e.clientY - rect.top}px`);
-        });
-
         ensureLoop();
       }, { passive: true });
 
@@ -194,10 +506,7 @@
         pushRipple(e.clientX, e.clientY, 1.0);
       }, { passive: true });
 
-      window.addEventListener("pointerup", () => {
-        pointer.dragging = false;
-      }, { passive: true });
-
+      window.addEventListener("pointerup", () => { pointer.dragging = false; }, { passive: true });
       window.addEventListener("pointerleave", () => {
         pointer.dragging = false;
         pointer.active = false;
@@ -207,128 +516,185 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 3. Render Tools from tools.json (cache: "no-store")
+   * 4. Tools Loader (tools.json, cache: "no-store") -> Hero Desk & Selected Works
    * ------------------------------------------------------------------------- */
   let loadedTools = [];
-  const appsGrid = document.getElementById("apps-grid");
+  let featuredWorkIndex = 0;
+
+  const deskListEl = document.getElementById("desk-list");
+  const deskFilterEl = document.getElementById("desk-filter");
   const appsCountEl = document.getElementById("apps-count");
+  const metricLiveCountEl = document.getElementById("metric-live-count");
   const statusBanner = document.getElementById("status-banner");
+  const worksTabsEl = document.getElementById("works-tabs");
+  const worksStageEl = document.getElementById("works-stage");
 
   function cleanHost(url) {
     if (!url) return "未分配域名";
     return url.replace(/^https?:\/\//, "").replace(/^\/\//, "");
   }
 
-  function createArrowIcon() {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", "15");
-    svg.setAttribute("height", "15");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("fill", "none");
-    svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "1.75");
-    svg.setAttribute("stroke-linecap", "round");
-    svg.setAttribute("stroke-linejoin", "round");
-    svg.setAttribute("aria-hidden", "true");
-    const p1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p1.setAttribute("d", "M7 17L17 7");
-    const p2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p2.setAttribute("d", "M8 7h9v9");
-    svg.append(p1, p2);
-    return svg;
+  function renderDeskRows(query = "") {
+    if (!deskListEl) return;
+    const q = query.trim().toLowerCase();
+    const list = q
+      ? loadedTools.filter((t) => {
+          const hay = `${t.name} ${t.enName || ""} ${t.desc || ""} ${t.tag || ""} ${(t.stack || []).join(" ")} ${cleanHost(t.url)}`.toLowerCase();
+          return hay.includes(q);
+        })
+      : loadedTools;
+
+    deskListEl.innerHTML = "";
+    if (!list.length) {
+      const empty = document.createElement("div");
+      empty.className = "desk-empty";
+      empty.textContent = "没有匹配的应用，试试清空筛选词或按 ⌘K 搜索命令";
+      deskListEl.append(empty);
+      return;
+    }
+
+    list.forEach((tool) => {
+      const isLive = tool.status === "live" && Boolean(tool.url);
+      const row = document.createElement(isLive ? "a" : "div");
+      row.className = "desk-row";
+      if (isLive) row.href = tool.url;
+
+      const main = document.createElement("div");
+      main.className = "desk-row-main";
+
+      const glyph = document.createElement("span");
+      glyph.className = "desk-glyph";
+      if (tool.accent) glyph.dataset.accent = tool.accent;
+      glyph.textContent = tool.glyph || tool.name.slice(0, 1);
+
+      const textWrap = document.createElement("div");
+      textWrap.className = "desk-row-text";
+
+      const title = document.createElement("div");
+      title.className = "desk-row-title";
+      const strong = document.createElement("strong");
+      strong.textContent = tool.name;
+      title.append(strong);
+      if (tool.enName) {
+        const en = document.createElement("span");
+        en.className = "desk-row-en";
+        en.textContent = tool.enName;
+        title.append(en);
+      }
+
+      const sub = document.createElement("p");
+      sub.className = "desk-row-sub";
+      sub.textContent = tool.highlights || tool.desc || "";
+
+      textWrap.append(title, sub);
+      main.append(glyph, textWrap);
+
+      const right = document.createElement("div");
+      right.className = "desk-row-right";
+
+      const host = document.createElement("span");
+      host.className = "desk-host";
+      host.textContent = cleanHost(tool.url);
+
+      const pill = document.createElement("span");
+      pill.className = `status-pill ${isLive ? "live" : "soon"}`;
+      pill.textContent = isLive ? "Live ↗" : "Soon";
+
+      right.append(host, pill);
+      row.append(main, right);
+      deskListEl.append(row);
+    });
   }
 
-  function renderAppCard(tool) {
-    const isLive = tool.status === "live" && Boolean(tool.url);
-    const card = document.createElement(isLive ? "a" : "article");
-    card.className = `surface-card app-card ${isLive ? "is-live" : "is-soon"}`;
-    if (tool.accent) card.dataset.accent = tool.accent;
-    if (isLive) {
-      card.href = tool.url;
-    } else {
-      card.setAttribute("aria-disabled", "true");
-    }
+  function renderSelectedWorks() {
+    if (!worksTabsEl || !worksStageEl) return;
+    worksTabsEl.innerHTML = "";
+    worksStageEl.innerHTML = "";
 
-    const topGroup = document.createElement("div");
+    loadedTools.forEach((tool, idx) => {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = `work-tab${idx === featuredWorkIndex ? " is-active" : ""}`;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", idx === featuredWorkIndex ? "true" : "false");
+      tab.textContent = `${tool.name} · ${tool.tag || "应用"}`;
+      tab.addEventListener("click", () => {
+        featuredWorkIndex = idx;
+        renderSelectedWorks();
+      });
+      worksTabsEl.append(tab);
 
-    const head = document.createElement("div");
-    head.className = "app-head";
+      const isLive = tool.status === "live" && Boolean(tool.url);
+      const card = document.createElement("article");
+      card.className = `work-card${idx === featuredWorkIndex ? " is-featured" : ""}`;
+      if (tool.accent) card.dataset.accent = tool.accent;
 
-    const mark = document.createElement("div");
-    mark.className = "app-mark";
-    const glyph = document.createElement("span");
-    glyph.className = "app-glyph";
-    glyph.textContent = tool.glyph || (tool.name ? tool.name.slice(0, 1) : "•");
-    const domain = document.createElement("span");
-    domain.className = "app-domain";
-    domain.textContent = cleanHost(tool.url);
-    mark.append(glyph, domain);
+      const top = document.createElement("div");
 
-    const badge = document.createElement("span");
-    badge.className = `status-pill ${isLive ? "live" : "soon"}`;
-    badge.textContent = isLive ? "Live" : "Soon";
+      const head = document.createElement("div");
+      head.className = "work-card-head";
+      const kicker = document.createElement("span");
+      kicker.className = "work-kicker";
+      kicker.textContent = cleanHost(tool.url);
+      const sso = document.createElement("span");
+      sso.className = "work-sso";
+      sso.textContent = tool.sso || "独立部署";
+      head.append(kicker, sso);
 
-    head.append(mark, badge);
-    topGroup.append(head);
+      const titleRow = document.createElement("div");
+      titleRow.className = "work-title-row";
+      const h3 = document.createElement("h3");
+      h3.className = "work-title";
+      h3.textContent = tool.name;
+      titleRow.append(h3);
+      if (tool.enName) {
+        const en = document.createElement("span");
+        en.className = "work-en";
+        en.textContent = tool.enName;
+        titleRow.append(en);
+      }
 
-    const titleRow = document.createElement("div");
-    titleRow.className = "app-title-row";
-    titleRow.style.marginTop = "20px";
+      const desc = document.createElement("p");
+      desc.className = "work-desc";
+      desc.textContent = tool.desc || "";
 
-    const h3 = document.createElement("h3");
-    h3.className = "app-name";
-    h3.textContent = tool.name || "未命名应用";
-    titleRow.append(h3);
+      const highlights = document.createElement("p");
+      highlights.className = "work-highlights";
+      highlights.textContent = tool.highlights || "";
 
-    if (tool.enName) {
-      const en = document.createElement("span");
-      en.className = "app-en";
-      en.textContent = tool.enName;
-      titleRow.append(en);
-    }
-    topGroup.append(titleRow);
+      top.append(head, titleRow, desc, highlights);
 
-    if (tool.desc) {
-      const p = document.createElement("p");
-      p.className = "app-desc";
-      p.textContent = tool.desc;
-      topGroup.append(p);
-    }
+      const foot = document.createElement("div");
+      foot.className = "work-foot";
 
-    if (tool.highlights) {
-      const hi = document.createElement("p");
-      hi.className = "app-highlights";
-      hi.textContent = tool.highlights;
-      topGroup.append(hi);
-    }
+      const stack = document.createElement("div");
+      stack.className = "work-stack";
+      (tool.stack || []).forEach((s) => {
+        const sp = document.createElement("span");
+        sp.textContent = s;
+        stack.append(sp);
+      });
 
-    const foot = document.createElement("div");
-    foot.className = "app-foot";
+      if (isLive) {
+        const cta = document.createElement("a");
+        cta.className = "work-cta";
+        cta.href = tool.url;
+        cta.textContent = "打开应用 ↗";
+        foot.append(stack, cta);
+      } else {
+        const soon = document.createElement("span");
+        soon.className = "work-sso";
+        soon.textContent = "筹备上线";
+        foot.append(stack, soon);
+      }
 
-    const tags = document.createElement("div");
-    tags.className = "stack-tags";
-    const stackList = Array.isArray(tool.stack) && tool.stack.length
-      ? tool.stack
-      : (tool.tag ? [tool.tag] : []);
-    stackList.forEach((item) => {
-      const tag = document.createElement("span");
-      tag.className = "stack-tag";
-      tag.textContent = item;
-      tags.append(tag);
+      card.append(top, foot);
+      worksStageEl.append(card);
     });
+  }
 
-    const action = document.createElement("span");
-    action.className = "app-action";
-    if (isLive) {
-      action.textContent = "进入应用";
-      action.append(createArrowIcon());
-    } else {
-      action.textContent = tool.sso || "筹备上线";
-    }
-
-    foot.append(tags, action);
-    card.append(topGroup, foot);
-    return card;
+  if (deskFilterEl) {
+    deskFilterEl.addEventListener("input", (e) => renderDeskRows(e.target.value));
   }
 
   async function loadTools() {
@@ -341,31 +707,69 @@
         .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 
       const liveCount = loadedTools.filter((t) => t.status === "live" && t.url).length;
-      const soonCount = loadedTools.length - liveCount;
-      if (appsCountEl) {
-        appsCountEl.textContent = `${liveCount} Live · ${soonCount} Soon`;
-      }
+      if (appsCountEl) appsCountEl.textContent = `${liveCount} Live · 2 Lab`;
+      if (metricLiveCountEl) metricLiveCountEl.textContent = String(liveCount);
 
-      if (appsGrid) {
-        appsGrid.innerHTML = "";
-        loadedTools.forEach((tool) => appsGrid.append(renderAppCard(tool)));
-      }
+      renderDeskRows(deskFilterEl?.value || "");
+      renderSelectedWorks();
       buildCommandItems();
     } catch (err) {
       if (statusBanner) {
         statusBanner.hidden = false;
-        statusBanner.textContent = `工具清单加载失败（${err.message}）。你仍可直接访问 fapiaohe.wayne-apps.online。`;
+        statusBanner.textContent = `工具清单加载失败（${err.message}）。你仍可直接访问 fapiaohe.wayne-apps.online 或 health.wayne-apps.online。`;
       }
     }
   }
 
   /* -------------------------------------------------------------------------
-   * 4. Instant ⌘K Command Palette (0ms animation, full keyboard navigation)
+   * 5. Ongoing Explorations Interactive Switcher (ming & AI 潮牌娃娃)
+   * ------------------------------------------------------------------------- */
+  const LAB_ITEMS = {
+    ming: {
+      name: "ming",
+      status: "早期探索中",
+      desc: "正在打磨中的独立实验方向。先验证核心体验与日常手感，成熟后再决定是否正式挂入独立子域名。",
+      meta: "Lab 01 · 概念验证与原型实验"
+    },
+    plush: {
+      name: "AI 潮牌娃娃 · PLUSH.AI",
+      status: "原型演进中",
+      desc: "探索 AI 驱动的潮牌棉花娃娃形象展示与定制体验，将审美策划、材质质感与轻交互结合成独立数字展柜。",
+      meta: "Lab 02 · 潮玩视觉与交互实验"
+    }
+  };
+
+  const labNameEl = document.getElementById("lab-name");
+  const labStatusEl = document.getElementById("lab-status");
+  const labDescEl = document.getElementById("lab-desc");
+  const labMetaEl = document.getElementById("lab-meta");
+  const labPills = document.querySelectorAll(".lab-pill");
+
+  labPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const key = pill.getAttribute("data-lab");
+      const item = LAB_ITEMS[key];
+      if (!item) return;
+      labPills.forEach((p) => {
+        const active = p === pill;
+        p.classList.toggle("is-active", active);
+        p.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      if (labNameEl) labNameEl.textContent = item.name;
+      if (labStatusEl) labStatusEl.textContent = item.status;
+      if (labDescEl) labDescEl.textContent = item.desc;
+      if (labMetaEl) labMetaEl.textContent = item.meta;
+    });
+  });
+
+  /* -------------------------------------------------------------------------
+   * 6. Instant ⌘K Command Palette (0ms open, full keyboard nav)
    * ------------------------------------------------------------------------- */
   const cmdBackdrop = document.getElementById("cmd-backdrop");
   const cmdInput = document.getElementById("cmd-input");
   const cmdList = document.getElementById("cmd-list");
   const openCmdBtn = document.getElementById("open-cmd");
+  const closingCmdBtn = document.getElementById("closing-cmd-btn");
 
   let allCommands = [];
   let filteredCommands = [];
@@ -382,14 +786,28 @@
           if (isLive) {
             window.location.href = tool.url;
           } else {
-            showToast(`${tool.name} 正在筹备上线，敬请留意`);
+            showToast(`${tool.name} 正在筹备上线`);
           }
         }
       };
     });
 
+    const editionCmds = getAvailableEditions().map((ed) => ({
+      label: `切换展陈：${ed.code} · ${ed.name}`,
+      keywords: `prompt theme edition 皮肤 风格 展陈 ${ed.name} ${ed.enName || ""} ${ed.id}`.toLowerCase(),
+      meta: ed.id === activeEditionId ? "当前使用" : ed.enName,
+      run: () => applyEdition(ed.id)
+    }));
+
     allCommands = [
       ...toolCmds,
+      ...editionCmds,
+      {
+        label: "打开提示词展陈库（阅读 DESIGN_PROMPT.md）",
+        keywords: "prompt design_prompt 提示词 展陈 查看 复制",
+        meta: "prompts/manifest.json",
+        run: () => openPromptsSheet()
+      },
       {
         label: "查看 GitHub 开源仓库",
         keywords: "github git repo source code 开源 仓库 wayneapps-portal",
@@ -413,7 +831,7 @@
         }
       }
     ];
-    renderCommands("");
+    renderCommands(cmdInput?.value || "");
   }
 
   function renderCommands(query) {
@@ -429,7 +847,7 @@
     if (!filteredCommands.length) {
       const li = document.createElement("li");
       li.className = "cmd-empty";
-      li.textContent = "没有匹配的命令或应用";
+      li.textContent = "没有匹配的命令、应用或展陈风格";
       cmdList.append(li);
       return;
     }
@@ -463,8 +881,7 @@
   function setSelectedIndex(idx) {
     if (!filteredCommands.length) return;
     selectedIndex = (idx + filteredCommands.length) % filteredCommands.length;
-    const items = cmdList.querySelectorAll(".cmd-item");
-    items.forEach((item, i) => {
+    cmdList.querySelectorAll(".cmd-item").forEach((item, i) => {
       item.setAttribute("aria-selected", i === selectedIndex ? "true" : "false");
     });
   }
@@ -472,6 +889,7 @@
   function openCmd() {
     if (!cmdBackdrop) return;
     closeIdSheet();
+    closePromptsSheet();
     cmdBackdrop.classList.add("open");
     if (cmdInput) {
       cmdInput.value = "";
@@ -486,6 +904,7 @@
   }
 
   if (openCmdBtn) openCmdBtn.addEventListener("click", openCmd);
+  if (closingCmdBtn) closingCmdBtn.addEventListener("click", openCmd);
   if (cmdBackdrop) {
     cmdBackdrop.addEventListener("click", (e) => {
       if (e.target === cmdBackdrop) closeCmd();
@@ -512,11 +931,12 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 5. Wayne ID Unified Identity Sheet (Pre-wired slot for future cloud Agent)
+   * 7. Wayne ID Unified Identity Session Integration (/api/session)
    * ------------------------------------------------------------------------- */
   const idBackdrop = document.getElementById("id-backdrop");
   const closeIdBtn = document.getElementById("close-id");
   const goIdLink = document.getElementById("go-id-link");
+  const closingIdLink = document.getElementById("closing-id-link");
   const accountLink = document.getElementById("account-link");
   const accountLabel = document.getElementById("account-link-label");
   const accountDot = document.getElementById("account-dot");
@@ -528,6 +948,7 @@
   function openIdSheet() {
     if (!idBackdrop) return;
     closeCmd();
+    closePromptsSheet();
     idBackdrop.classList.add("open");
     closeIdBtn?.focus();
   }
@@ -538,9 +959,16 @@
   }
 
   if (closeIdBtn) closeIdBtn.addEventListener("click", closeIdSheet);
+  if (idBackdrop) {
+    idBackdrop.addEventListener("click", (e) => {
+      if (e.target === idBackdrop) closeIdSheet();
+    });
+  }
 
   function applyAccount(me) {
     currentUser = me && me.preferred_username ? me : null;
+    isAdminUser = Boolean(currentUser && currentUser.role === "owner");
+    enforceVisibleEdition();
     if (currentUser) {
       if (accountLabel) accountLabel.textContent = currentUser.preferred_username;
       if (accountDot) accountDot.hidden = false;
@@ -554,6 +982,10 @@
       if (goIdLink) {
         goIdLink.href = ID_URL;
         goIdLink.textContent = "进入账号中心";
+      }
+      if (closingIdLink) {
+        closingIdLink.href = ID_URL;
+        closingIdLink.textContent = `账号中心 · ${currentUser.preferred_username}`;
       }
       const actions = document.querySelector(".id-card-actions");
       if (actions && !document.getElementById("id-logout-link")) {
@@ -578,6 +1010,10 @@
         goIdLink.href = LOGIN_HREF;
         goIdLink.textContent = "登录 Wayne ID";
       }
+      if (closingIdLink) {
+        closingIdLink.href = LOGIN_HREF;
+        closingIdLink.textContent = "前往 Wayne ID";
+      }
       const oldLogout = document.getElementById("id-logout-link");
       if (oldLogout) oldLogout.remove();
     }
@@ -593,15 +1029,11 @@
   }
 
   if (goIdLink) goIdLink.href = LOGIN_HREF;
+  if (closingIdLink) closingIdLink.href = LOGIN_HREF;
   fetch(`${ID_URL}/api/session`, { credentials: "include", cache: "no-store" })
     .then((res) => (res.ok ? res.json() : null))
     .then((me) => applyAccount(me && me.authenticated ? me : null))
     .catch(() => applyAccount(null));
-  if (idBackdrop) {
-    idBackdrop.addEventListener("click", (e) => {
-      if (e.target === idBackdrop) closeIdSheet();
-    });
-  }
 
   /* Global Keyboard Shortcuts */
   window.addEventListener("keydown", (e) => {
@@ -615,9 +1047,137 @@
     } else if (e.key === "Escape") {
       closeCmd();
       closeIdSheet();
+      closePromptsSheet();
     }
   });
 
-  buildCommandItems();
+  /* Subtle Single-Stroke Scroll Drift & Parallax (no rubbery rebound, prefers-reduced-motion aware) */
+  if (!reducedMotion) {
+    const artPlates = Array.from(document.querySelectorAll(".hero-art, .bay-art, .pine-art, .twilight-art, .headland-art"))
+      .map((el) => ({ el, currentY: 0 }));
+    const spotPlates = Array.from(document.querySelectorAll(".spot-vignette"));
+
+    let lastScrollY = window.scrollY;
+    let targetNudge = 0;
+    let currentNudge = 0;
+    let motionRaf = null;
+
+    function stepArtMotion() {
+      const vh = window.innerHeight || 900;
+      // Critically damped single-stroke decay: drifts once and settles smoothly to 0 with zero oscillation
+      targetNudge *= 0.82;
+      currentNudge += (targetNudge - currentNudge) * 0.22;
+      if (Math.abs(targetNudge) < 0.03) targetNudge = 0;
+      if (Math.abs(currentNudge) < 0.03 && targetNudge === 0) currentNudge = 0;
+
+      let needsMore = currentNudge !== 0 || targetNudge !== 0;
+
+      artPlates.forEach((item) => {
+        const parent = item.el.parentElement;
+        if (!parent) return;
+        const rect = parent.getBoundingClientRect();
+        if (rect.bottom < -160 || rect.top > vh + 160) return;
+        const progress = (rect.top + rect.height / 2 - vh / 2) / vh;
+        const targetY = Math.max(-22, Math.min(22, progress * -30));
+        item.currentY += (targetY - item.currentY) * 0.11;
+        if (Math.abs(targetY - item.currentY) > 0.06) needsMore = true;
+        item.el.style.setProperty("--parallax-y", `${item.currentY.toFixed(2)}px`);
+        item.el.style.setProperty("--scroll-bob", `${currentNudge.toFixed(2)}px`);
+      });
+
+      const spotNudge = currentNudge * 0.35;
+      spotPlates.forEach((el) => {
+        el.style.setProperty("--spot-bob", `${spotNudge.toFixed(2)}px`);
+      });
+
+      if (needsMore) {
+        motionRaf = requestAnimationFrame(stepArtMotion);
+      } else {
+        motionRaf = null;
+      }
+    }
+
+    function nudgeMotion(delta) {
+      // Single restrained directional shift (max ±7px), zero bounce back
+      const step = Math.max(-4.5, Math.min(4.5, -delta * 0.045));
+      targetNudge = Math.max(-7, Math.min(7, targetNudge + step));
+      if (motionRaf === null) {
+        motionRaf = requestAnimationFrame(stepArtMotion);
+      }
+    }
+
+    window.addEventListener("scroll", () => {
+      const nowY = window.scrollY;
+      const delta = nowY - lastScrollY;
+      lastScrollY = nowY;
+      nudgeMotion(delta);
+    }, { passive: true });
+
+    window.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaY) > 0) {
+        nudgeMotion(e.deltaY * 0.25);
+      }
+    }, { passive: true });
+
+    window.addEventListener("resize", () => {
+      if (motionRaf === null) motionRaf = requestAnimationFrame(stepArtMotion);
+    }, { passive: true });
+
+    motionRaf = requestAnimationFrame(stepArtMotion);
+  }
+
+  /* Subtle Theme-Aware Cursor Halo (desktop fine pointer only, preserves native cursor) */
+  const cursorRing = document.getElementById("cursor-ring");
+  if (cursorRing && finePointer && !reducedMotion) {
+    let cx = -100;
+    let cy = -100;
+    let tx = -100;
+    let ty = -100;
+    let visible = false;
+    let ringRaf = null;
+    const INTERACTIVE_SEL = "a, button, [role='button'], [role='tab'], label, .desk-row, .edition-option";
+
+    function stepRing() {
+      cx += (tx - cx) * 0.22;
+      cy += (ty - cy) * 0.22;
+      const w = cursorRing.offsetWidth || 24;
+      const h = cursorRing.offsetHeight || 24;
+      cursorRing.style.transform = `translate3d(${(cx - w / 2).toFixed(2)}px, ${(cy - h / 2).toFixed(2)}px, 0)`;
+      if (Math.abs(tx - cx) > 0.15 || Math.abs(ty - cy) > 0.15) {
+        ringRaf = requestAnimationFrame(stepRing);
+      } else {
+        ringRaf = null;
+      }
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      if (!visible) {
+        cx = tx;
+        cy = ty;
+        visible = true;
+      }
+      const inInput = Boolean(e.target.closest("input, textarea, [contenteditable='true']"));
+      cursorRing.classList.toggle("is-visible", !inInput);
+      cursorRing.classList.toggle("is-hover", !inInput && Boolean(e.target.closest(INTERACTIVE_SEL)));
+      if (ringRaf === null) ringRaf = requestAnimationFrame(stepRing);
+    }, { passive: true });
+
+    window.addEventListener("pointerdown", () => {
+      cursorRing.classList.add("is-down");
+    }, { passive: true });
+
+    window.addEventListener("pointerup", () => {
+      cursorRing.classList.remove("is-down");
+    }, { passive: true });
+
+    document.addEventListener("mouseleave", () => {
+      visible = false;
+      cursorRing.classList.remove("is-visible", "is-hover", "is-down");
+    });
+  }
+
+  loadPromptManifest();
   loadTools();
 })();

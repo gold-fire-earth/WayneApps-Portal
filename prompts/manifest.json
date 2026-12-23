@@ -1,0 +1,63 @@
+{
+  "defaultEdition": "cyanotype-archive",
+  "updated": "2026-12-23",
+  "editions": [
+    {
+      "id": "woodblock-atelier",
+      "code": "01",
+      "name": "和纸木刻",
+      "enName": "Woodblock Atelier",
+      "badge": "木刻新版画",
+      "public": true,
+      "medium": "高透光和纸 · 墨蓝卷浪黑松 · 印泥朱砂 #C84231",
+      "themeColor": "#F4F8FB",
+      "summary": "以当代极简日本新版画为视觉媒介，四幅无文字木刻原稿托起实时应用工作台与独立子产品气质。",
+      "promptFile": "prompts/01-woodblock-atelier/DESIGN_PROMPT.md",
+      "artDir": "assets/art/01-woodblock-atelier/",
+      "palette": [
+        "#F4F8FB",
+        "#12396B",
+        "#C84231",
+        "#040F20"
+      ]
+    },
+    {
+      "id": "kinetic-obsidian",
+      "code": "02",
+      "name": "黑曜石工作台",
+      "enName": "Kinetic Obsidian",
+      "badge": "V1 经典",
+      "public": true,
+      "medium": "深空黑曜石 · 全域弹簧点阵 · 单色工程秩序",
+      "themeColor": "#090a0d",
+      "summary": "保留门户初版的冷峻暗黑工程风格，全域弹簧点阵配高对比深色表面，专注零干扰启动体验。",
+      "promptFile": "prompts/02-kinetic-obsidian/DESIGN_PROMPT.md",
+      "artDir": null,
+      "palette": [
+        "#090a0d",
+        "#14161c",
+        "#e4e8f0",
+        "#34d399"
+      ]
+    },
+    {
+      "id": "cyanotype-archive",
+      "code": "03",
+      "name": "普鲁士蓝晒",
+      "enName": "Cyanotype Archive",
+      "badge": "默认展陈",
+      "public": true,
+      "medium": "深普鲁士蓝晒 · 暖白棉纸 · 植物与刻度反白剪影",
+      "themeColor": "#0E3A6E",
+      "summary": "以 19 世纪安娜·阿特金斯蓝晒摄影为视觉媒介，深蓝显影块配暖白棉纸，兼顾档案秩序与实验浪漫。",
+      "promptFile": "prompts/03-cyanotype-archive/DESIGN_PROMPT.md",
+      "artDir": "assets/art/03-cyanotype-archive/",
+      "palette": [
+        "#0E3A6E",
+        "#1E56A0",
+        "#F8F6F0",
+        "#FFFFFF"
+      ]
+    }
+  ]
+}

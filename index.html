@@ -1,45 +1,65 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-edition="cyanotype-archive">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Wayne 的个人数字名片与独立应用总台 — 发票盒、日课与统一身份入口。">
-  <meta name="theme-color" content="#090a0d">
-  <title>Wayne · 个人数字名片与应用总台</title>
+  <meta name="description" content="Wayne Studio — 独立数字工作室门户，汇聚发票盒、日课、在研实验项目、开放式提示词展陈与 Wayne ID 统一身份入口。">
+  <meta name="theme-color" id="meta-theme-color" content="#0E3A6E">
+  <title>Wayne Studio · 独立数字工作室与应用入口</title>
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var q = params.get("edition");
+        var saved = localStorage.getItem("wayne_portal_edition");
+        var ed = q || saved || "cyanotype-archive";
+        var colors = {
+          "woodblock-atelier": "#E8F0F6",
+          "kinetic-obsidian": "#090a0d",
+          "cyanotype-archive": "#0E3A6E"
+        };
+        if (colors[ed]) {
+          document.documentElement.setAttribute("data-edition", ed);
+          var meta = document.getElementById("meta-theme-color");
+          if (meta) meta.setAttribute("content", colors[ed]);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <canvas id="kinetic-field" aria-hidden="true"></canvas>
+  <div id="cursor-ring" class="cursor-ring" aria-hidden="true"></div>
 
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand-link" href="./" aria-label="WayneApps 首页">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span>wayne-apps.online</span>
+  <!-- Minimal Transparent / Adaptive Topbar -->
+  <header class="topbar" id="topbar">
+    <div class="container topbar-inner">
+      <a class="brand-link" href="./" aria-label="Wayne Studio 首页">
+        <span class="brand-seal" aria-hidden="true"></span>
+        <span class="brand-name">Wayne Studio</span>
       </a>
 
-      <nav class="topbar-actions" aria-label="快捷操作">
+      <nav class="topbar-nav" aria-label="页面导航">
+        <a href="#works">作品</a>
+        <a href="#lab">实验室</a>
+        <a href="#principles">理念</a>
+      </nav>
+
+      <div class="topbar-actions" role="group" aria-label="快捷操作">
+        <button type="button" class="ctrl-btn edition-trigger" id="open-prompts" aria-label="切换提示词展陈风格">
+          <span class="edition-swatch" aria-hidden="true"></span>
+          <span id="edition-pill-label">普鲁士蓝晒</span>
+          <span class="btn-tag-hide-sm">Prompt</span>
+        </button>
+
         <button type="button" class="ctrl-btn" id="open-cmd" aria-label="打开快捷启动器">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7"></circle>
             <path d="m20 20-3.5-3.5"></path>
           </svg>
-          <span class="btn-label-hide-sm">快速跳转</span>
           <kbd class="kbd">⌘K</kbd>
         </button>
-
-        <a
-          class="ctrl-btn icon-only"
-          href="https://github.com/gold-fire-earth/WayneApps-Portal"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="访问 WayneApps-Portal GitHub 开源仓库"
-          title="GitHub · gold-fire-earth/WayneApps-Portal"
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.592 2 12.253c0 4.528 2.865 8.37 6.839 9.725.5.095.682-.222.682-.493 0-.243-.009-.887-.014-1.741-2.782.619-3.369-1.374-3.369-1.374-.455-1.184-1.11-1.499-1.11-1.499-.908-.636.069-.623.069-.623 1.003.072 1.531 1.056 1.531 1.056.892 1.566 2.341 1.114 2.91.852.091-.662.35-1.114.636-1.37-2.22-.259-4.555-1.138-4.555-5.065 0-1.119.39-2.033 1.029-2.75-.103-.259-.446-1.302.098-2.714 0 0 .84-.276 2.75 1.05A9.38 9.38 0 0 1 12 6.844c.85.004 1.705.118 2.504.345 1.909-1.326 2.748-1.05 2.748-1.05.546 1.412.202 2.455.1 2.714.64.717 1.028 1.631 1.028 2.75 0 3.937-2.339 4.803-4.566 5.057.359.317.678.944.678 1.902 0 1.374-.012 2.482-.012 2.819 0 .274.18.594.688.492C19.138 20.619 22 16.779 22 12.253 22 6.592 17.523 2 12 2Z"/>
-          </svg>
-        </a>
 
         <a
           class="ctrl-btn primary"
@@ -48,107 +68,273 @@
           title="Wayne ID 统一身份"
         >
           <span class="account-dot" id="account-dot" aria-hidden="true" hidden></span>
-          <svg id="account-lock" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg id="account-lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="4" y="11" width="16" height="10" rx="2"></rect>
             <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
           </svg>
           <span id="account-link-label">登录</span>
         </a>
-      </nav>
-    </header>
+      </div>
+    </div>
+  </header>
 
-    <main>
-      <section class="calling-card" aria-label="个人名片">
-        <div class="surface-card hero-main">
+  <main>
+    <!-- Section 1: Hero (Mist-Blue Washi Sky + Cinnabar Sun + Prussian-Indigo Waves + Floating Studio Desk) -->
+    <section class="hero" id="hero" aria-label="工作室宣言与应用工作台">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">INDEPENDENT DIGITAL STUDIO · WAYNE-APPS.ONLINE</p>
+          <h1 class="hero-title">独立制作，安静生长。</h1>
+          <p class="hero-bio">
+            你好，我是 Wayne。这里收集我为真实日常打磨的小软件、正在生长的实验项目，以及一套开放可切换的视觉提示词展陈。每个应用独立部署、数据自持，经由同一扇门与 Wayne ID 相连。
+          </p>
+          <div class="hero-ctas">
+            <a class="btn-solid" href="#works">浏览已上线作品</a>
+            <button type="button" class="btn-ghost" id="hero-open-prompt">查看当前 Prompt</button>
+          </div>
+        </div>
+
+        <!-- Floating Interactive Studio Desk Straddling Sky & Waves -->
+        <div class="studio-desk" aria-label="实时应用工作台">
+          <div class="desk-bar">
+            <div class="desk-bar-left">
+              <span class="desk-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="desk-path">wayne-apps.online / tools.json</span>
+            </div>
+            <div class="desk-bar-right">
+              <span class="desk-count tabular" id="apps-count">加载中…</span>
+            </div>
+          </div>
+
+          <div class="desk-search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input
+              type="search"
+              id="desk-filter"
+              class="desk-filter"
+              placeholder="筛选应用、技术栈或域名（例如：发票、健康、FastAPI）…"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <span class="desk-shortcut-hint">按 ⌘K 全局直达</span>
+          </div>
+
+          <div class="status-banner" id="status-banner" role="alert" hidden></div>
+
+          <div class="desk-list" id="desk-list" aria-live="polite"></div>
+
+          <div class="desk-foot">
+            <span>原生零构建 · 静态直发</span>
+            <span id="desk-edition-note">当前展陈：03 · 普鲁士蓝晒</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Selected Works (Panoramic Bay Woodblock Frame + Independent Product Identities) -->
+    <section class="section works-section" id="works" aria-labelledby="works-heading">
+      <div class="container">
+        <div class="section-head works-head-with-spot">
           <div>
-            <h1 class="hero-title">你好，我是 Wayne。</h1>
-            <p class="hero-bio">
-              独立开发者，喜欢把日常真实痛点做成克制、顺手、长期可维护的小软件。这里的每个工具都独立部署、数据自持，经由同一扇门与统一的身份体系连接。
+            <p class="section-eyebrow">SELECTED WORKS</p>
+            <h2 class="section-title" id="works-heading">已上线独立作品</h2>
+            <p class="section-lead" style="margin-top: 10px;">
+              每款产品都保留各自最顺手的视觉语言与数据结构，门户只做安静的画廊墙面，不强行刷成同一套皮。
             </p>
           </div>
+          <img
+            class="spot-vignette woodblock-only"
+            src="assets/art/01-woodblock-atelier/spot-tools.jpg"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+          >
+        </div>
 
-          <div class="hero-links">
-            <a
-              class="repo-link"
-              href="https://github.com/gold-fire-earth/WayneApps-Portal"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.592 2 12.253c0 4.528 2.865 8.37 6.839 9.725.5.095.682-.222.682-.493 0-.243-.009-.887-.014-1.741-2.782.619-3.369-1.374-3.369-1.374-.455-1.184-1.11-1.499-1.11-1.499-.908-.636.069-.623.069-.623 1.003.072 1.531 1.056 1.531 1.056.892 1.566 2.341 1.114 2.91.852.091-.662.35-1.114.636-1.37-2.22-.259-4.555-1.138-4.555-5.065 0-1.119.39-2.033 1.029-2.75-.103-.259-.446-1.302.098-2.714 0 0 .84-.276 2.75 1.05A9.38 9.38 0 0 1 12 6.844c.85.004 1.705.118 2.504.345 1.909-1.326 2.748-1.05 2.748-1.05.546 1.412.202 2.455.1 2.714.64.717 1.028 1.631 1.028 2.75 0 3.937-2.339 4.803-4.566 5.057.359.317.678.944.678 1.902 0 1.374-.012 2.482-.012 2.819 0 .274.18.594.688.492C19.138 20.619 22 16.779 22 12.253 22 6.592 17.523 2 12 2Z"/>
-              </svg>
-              <span>开源仓库</span>
-              <span class="repo-slug">gold-fire-earth/WayneApps-Portal</span>
-            </a>
+        <div class="bay-frame">
+          <div class="bay-art" aria-hidden="true"></div>
+          <div class="bay-content">
+            <div class="works-toolbar">
+              <div class="works-tabs" id="works-tabs" role="tablist" aria-label="切换产品详情"></div>
+              <span class="works-note">数据实时读取自 tools.json</span>
+            </div>
 
-            <span class="drag-hint" aria-hidden="true">在空白处移动或按住拖动光标，触发弹簧点阵涟漪</span>
+            <div class="works-stage" id="works-stage"></div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <aside class="surface-card hero-spec" aria-label="工程参数">
-          <dl class="spec-list">
-            <div class="spec-row">
-              <dt>构建方式</dt>
-              <dd>零框架纯静态 · 原生 Canvas</dd>
-            </div>
-            <div class="spec-row">
-              <dt>网关路由</dt>
-              <dd>共享 Caddy · 自动 HTTPS</dd>
-            </div>
-            <div class="spec-row">
-              <dt>身份收口</dt>
-              <dd>OAuth2 + PKCE（云端统一登录）</dd>
-            </div>
-            <div class="spec-row">
-              <dt>应用清单</dt>
-              <dd>tools.json 实时声明</dd>
-            </div>
-          </dl>
+    <!-- Section 3: Ongoing Explorations & Principles (Coastal Pine Split + Frameless Editorial Metrics) -->
+    <section class="section lab-section" id="lab" aria-labelledby="lab-heading">
+      <div class="container">
+        <div class="lab-grid">
+          <!-- Left: Coastal Black Pine Plate + Interactive Lab Card -->
+          <div class="pine-frame">
+            <div class="pine-art" aria-hidden="true"></div>
+            <div class="pine-overlay">
+              <div class="pine-head">
+                <span class="pine-kicker">ONGOING EXPLORATIONS · LAB</span>
+                <div class="lab-pills" role="tablist" aria-label="切换在研实验项目">
+                  <button type="button" class="lab-pill is-active" data-lab="ming" role="tab" aria-selected="true">ming</button>
+                  <button type="button" class="lab-pill" data-lab="plush" role="tab" aria-selected="false">AI 潮牌娃娃</button>
+                </div>
+              </div>
 
-          <div class="spec-footer">
-            <span>FIELD TELEMETRY</span>
-            <span class="coord-readout tabular" id="coord-readout">0000 · 0000</span>
+              <div class="lab-card" id="lab-card">
+                <div class="lab-card-top">
+                  <h3 class="lab-name" id="lab-name">ming</h3>
+                  <span class="lab-status" id="lab-status">早期探索中</span>
+                </div>
+                <p class="lab-desc" id="lab-desc">
+                  正在打磨中的独立实验方向。先验证核心体验与日常手感，成熟后再决定是否正式挂入独立子域名。
+                </p>
+                <div class="lab-foot">
+                  <span class="lab-meta" id="lab-meta">Lab · 概念验证与原型实验</span>
+                  <span class="lab-seal" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
           </div>
-        </aside>
-      </section>
 
-      <section aria-labelledby="apps-heading">
-        <div class="section-head">
-          <h2 class="section-title" id="apps-heading">精选应用</h2>
-          <span class="section-meta tabular" id="apps-count">加载中…</span>
+          <!-- Right: Studio Principles + Frameless Large Editorial Metrics -->
+          <div class="principles-col" id="principles">
+            <div class="principles-head-row">
+              <div>
+                <p class="section-eyebrow">PRINCIPLES</p>
+                <h2 class="section-title" id="lab-heading">工作室信条与边界</h2>
+              </div>
+              <img
+                class="spot-vignette spot-vignette-sm woodblock-only"
+                src="assets/art/01-woodblock-atelier/spot-lantern.jpg"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+              >
+            </div>
+            <p class="principles-intro">
+              比起追逐热闹的技术栈，我更在意一个工具三年后打开是不是依然干净、能跑、属于你自己。
+            </p>
+
+            <ul class="principles-list">
+              <li>
+                <strong>独立身份，克制连接</strong>
+                <span>发票盒保留账簿秩序，日课保留自然记录感；门户只负责统一入口与身份通行。</span>
+              </li>
+              <li>
+                <strong>零构建、单仓直发</strong>
+                <span>门户保持纯原生 HTML / CSS / JS，无打包链路负担，服务器拉取代码即刻生效。</span>
+              </li>
+              <li>
+                <strong>开放式提示词展陈</strong>
+                <span>把每一套审美沉淀成精简高密度的 DESIGN_PROMPT.md，访客可直接查阅并实时切换页面皮肤。</span>
+              </li>
+            </ul>
+
+            <div class="frameless-metrics" aria-label="工作室核心指标">
+              <div class="metric-item">
+                <span class="metric-num tabular">0</span>
+                <span class="metric-label">外部前端框架依赖</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-num tabular" id="metric-live-count">2</span>
+                <span class="metric-label">已上线独立应用</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-num tabular">1</span>
+                <span class="metric-label">统一 Wayne ID 身份</span>
+              </div>
+            </div>
+          </div>
         </div>
+      </div>
+    </section>
 
-        <div class="status-banner" id="status-banner" role="alert" hidden></div>
-
-        <div class="apps-grid" id="apps-grid"></div>
-      </section>
-
-      <section class="arch-strip" aria-label="架构与收口说明">
-        <div class="arch-item">
-          <span class="arch-label">应用完全解耦</span>
-          <span class="arch-detail">门户不依赖业务代码，任一子应用重启互不影响</span>
+    <!-- Section 4: Twilight Closing CTA -->
+    <section class="twilight-section" aria-label="统一身份与快捷入口">
+      <div class="twilight-art" aria-hidden="true"></div>
+      <div class="container twilight-inner">
+        <p class="twilight-eyebrow">WAYNE ID · ONE KEY FOR ALL APPS</p>
+        <h2 class="twilight-title">同一扇门，一个通行证。</h2>
+        <p class="twilight-desc">
+          所有子应用通过 OAuth2 + PKCE 统一接入 id.wayne-apps.online。无需重复注册，一次登录即可在各工具间顺畅切换。
+        </p>
+        <div class="twilight-actions">
+          <a class="btn-twilight-primary" id="closing-id-link" href="https://id.wayne-apps.online/login">前往 Wayne ID</a>
+          <button type="button" class="btn-twilight-ghost" id="closing-cmd-btn">打开 ⌘K 启动器</button>
+          <button type="button" class="btn-twilight-ghost" id="closing-prompt-btn">切换提示词展陈</button>
         </div>
-        <div class="arch-item">
-          <span class="arch-label">统一身份演进</span>
-          <span class="arch-detail">id.wayne-apps.online 配合云端 Agent 统一收口登录态</span>
-        </div>
-        <div class="arch-item">
-          <span class="arch-label">单仓静态直发</span>
-          <span class="arch-detail">服务器 git pull 即上线，无构建链路负担</span>
-        </div>
-      </section>
-    </main>
+      </div>
+    </section>
+  </main>
 
-    <footer class="site-footer">
-      <div class="footer-links">
+    <!-- V2.1 Woodblock Architectural Finale (21:9 Symmetrical Twin-Pine Headland) -->
+    <section class="headland-finale woodblock-only" aria-hidden="true">
+      <div class="headland-art"></div>
+    </section>
+
+  <!-- Borderless Pure White (Woodblock) / Clean Obsidian Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-group">
+        <span class="footer-brand">Wayne Studio</span>
         <span>© <span id="year" class="tabular">2026</span> wayne-apps.online</span>
         <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备2026071446号-1</a>
       </div>
-      <div class="footer-links">
+      <div class="footer-group">
         <a href="https://github.com/gold-fire-earth/WayneApps-Portal" target="_blank" rel="noopener noreferrer">GitHub Source</a>
-        <span>Zero-Build · Kinetic Obsidian</span>
+        <a href="https://id.wayne-apps.online" target="_blank" rel="noopener noreferrer">Wayne ID</a>
+        <button type="button" class="footer-link-btn" id="footer-open-prompts">Prompt 展陈库</button>
       </div>
-    </footer>
+    </div>
+  </footer>
+
+  <!-- Open Prompt Exhibition Drawer / Sheet -->
+  <div class="sheet-backdrop" id="prompts-backdrop" role="dialog" aria-modal="true" aria-labelledby="prompts-title">
+    <div class="prompts-dialog">
+      <div class="prompts-head">
+        <div>
+          <p class="prompts-eyebrow">OPEN DESIGN PROMPTS · 实时切换页面展陈</p>
+          <h2 class="prompts-title" id="prompts-title">提示词展陈库</h2>
+        </div>
+        <button type="button" class="ctrl-btn icon-only" id="close-prompts" aria-label="关闭提示词展陈库">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="prompts-body">
+        <aside class="prompts-sidebar" aria-label="可选展陈风格">
+          <div class="edition-list" id="edition-list"></div>
+          <div class="admin-visibility-bar" id="admin-visibility-bar" hidden>
+            <p class="admin-visibility-hint">管理员模式：勾选即开放给访客切换</p>
+            <button type="button" class="ctrl-btn primary" id="save-visibility-btn">保存访客可见主题</button>
+          </div>
+          <div class="prompts-sidebar-note">
+            所有风格均由 <code>prompts/manifest.json</code> 声明驱动。背景图与外包单卡按主题存放在 <code>assets/art/&lt;edition&gt;/</code>。
+          </div>
+        </aside>
+
+        <div class="prompts-reader">
+          <div class="reader-head">
+            <div class="reader-meta">
+              <span class="reader-file" id="reader-file">prompts/03-cyanotype-archive/DESIGN_PROMPT.md</span>
+            </div>
+            <div class="reader-actions">
+              <button type="button" class="ctrl-btn" id="copy-prompt-btn">复制提示词</button>
+              <button type="button" class="ctrl-btn primary" id="apply-edition-btn">已应用当前风格</button>
+            </div>
+          </div>
+          <pre class="reader-code" id="reader-code">正在读取提示词原稿…</pre>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Instant ⌘K Command Palette -->
@@ -159,7 +345,7 @@
           <circle cx="11" cy="11" r="7"></circle>
           <path d="m20 20-3.5-3.5"></path>
         </svg>
-        <input type="text" class="cmd-input" id="cmd-input" placeholder="输入应用名、GitHub 或命令…" autocomplete="off" spellcheck="false">
+        <input type="text" class="cmd-input" id="cmd-input" placeholder="输入应用名、展陈风格、GitHub 或命令…" autocomplete="off" spellcheck="false">
         <kbd class="kbd">ESC</kbd>
       </div>
       <ul class="cmd-list" id="cmd-list" role="listbox" aria-label="命令列表"></ul>
@@ -183,7 +369,7 @@
         </button>
       </div>
       <p class="id-card-body">
-        门户本身保持纯静态零后端；所有子应用（发票盒、日课等）的用户认证与会话统一由独立身份服务与云端 Agent 收口。
+        门户本身保持纯静态零后端；所有子应用（发票盒、日课等）的用户认证与会话统一由独立身份服务收口。
       </p>
       <div class="id-card-meta">
         <div>身份服务：id.wayne-apps.online</div>

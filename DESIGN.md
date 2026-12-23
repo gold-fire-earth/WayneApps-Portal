@@ -1,78 +1,48 @@
-# DESIGN.md — WayneApps Portal（Kinetic Obsidian）
+# DESIGN.md — Wayne Studio Portal（开放式提示词展陈架构）
 
-门户的定位是 **Wayne 的个人数字名片与独立应用总台**（`www.wayne-apps.online`）。
-视觉世界为 **Kinetic Obsidian（精密暗房工作台）**：以深黑曜石为画布、物理弹簧驱动的交互点阵为呼吸感、高对比克制排版为骨架、零依赖 `⌘K` 启动器为效率入口。
+**Wayne Studio**（`www.wayne-apps.online`）是一个独立开发者的个人数字工作室门户（定位为 `Hybrid: Craft + Lab + Identity`），汇聚已上线独立应用、在研实验项目、开放式提示词展陈库与 `Wayne ID` 统一身份入口。
 
-本规范吸收了 `emil-design-eng`、`impeccable`（`craft-floor`）与 `de-slop` 规程，所有后续改动必须遵守以下约束。
-
----
-
-## 1. 色彩系统（Tokens）
-
-全站以黑白灰层次为主，彩色只留给**真实状态**与**对应产品的身份色**，绝不做无意义的大面积霓虹或紫蓝渐变。
-
-| Token | 值 | 用途 |
-|---|---|---|
-| `--bg` | `#090a0d` | 页面底层画布 |
-| `--surface` | `#101217` | 主卡片表面 |
-| `--surface-elevated` | `#161921` | 悬浮态、弹出面板、命令面板 |
-| `--border` | `rgba(255, 255, 255, 0.085)` | 默认 1px 描边 |
-| `--border-strong` | `rgba(255, 255, 255, 0.18)` | Hover / 聚焦边界 |
-| `--ink` | `#eef0f4` | 主文字（对比度 > 15:1） |
-| `--ink-secondary` | `#9aa2b1` | 正文说明（对比度 > 6.5:1） |
-| `--ink-muted` | `#707889` | 次级元信息、域名、版本号（对比度 ≥ 4.5:1） |
-| `--accent-live` | `#34d399` | Live 在线状态点与状态标签 |
-| `--accent-crimson` | `#e05a4d` | 「发票盒」产品身份印记（呼应纸墨印章红） |
-| `--accent-jade` | `#4fb286` | 「日课」产品身份印记（呼应绿白纸页） |
-| `--focus-ring` | `#eef0f4` | 键盘 `:focus-visible` 焦点环 |
-
-**浏览器表面着色**：`::selection`、`caret-color`、滚动条、`text-underline-offset` 与 `font-variant-numeric: tabular-nums` 均纳入暗房色板。
+从 V2 开始，门户采用 **Prompt-Driven Multi-Edition（提示词驱动的多展陈架构）**：`prompts/manifest.json` 与各版本目录下的 `DESIGN_PROMPT.md` 是前端视觉呈现的唯一真实来源，而各主题的视觉原稿与外包出图单卡 `ART_PROMPTS.md` 按主题分层存放在 `assets/art/<edition>/`。
 
 ---
 
-## 2. 排版与字号约束
+## 1. 五步设计工作流（含外包出图分工）
 
-- **正文字体**：`-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`
-- **等宽字体**：`"SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace`（**只用于**域名、快捷键、技术栈、坐标与状态数据，不当装饰道具）
-- **字号层级（以 4 档主层级为主，快捷键与徽章最小 11px）**：
-  1. 主标题：`clamp(32px, 4.5vw, 48px)`，行高 `1.12`，字距 `-0.03em`，纯色实墨（**禁用渐变文字**）
-  2. 应用标题：`22px`，字重 `600`，行高 `1.25`
-  3. 正文与说明：`14.5px` / `14px`，行高 `1.65`，正文行宽控制在 `56–72ch`
-  4. 元信息 / 标签 / 快捷键：`11px–13px`
-- **去 AI 味排版禁令**：
-  - 标题上方**不加**无意义的英文小眉标（eyebrow / kicker）
-  - 版块标题**不加** `01 / 02 / 03` 装饰编号
-  - 不使用彩色 emoji 当图标；全站统一使用 `1.5px` 描边的极简几何 SVG 图标
+任何新展陈主题或视觉改版，统一遵循以下五步法：
 
----
-
-## 3. 布局与圆角数学
-
-- **内容最大宽度**：`1080px`，桌面左右留白 `28px`，移动端 `18px`
-- **非对称架构**：顶部独立顶栏（品牌状态 + `⌘K` + GitHub + Wayne ID）→ 个人名片主舞台（8/4 非对称分栏）→ 应用展台（Live 主卡突出 + Soon 虚线克制态）→ 架构与身份收口单行条 → 备案页脚
-- **圆角与层级**：
-  - 外层卡片圆角 `16px`，桌面内边距 `28px`（移动端 `22px`）；内部子块圆角取 `8px–10px`
-  - 卡片只用 `1px solid var(--border)` 表达层次，不叠宽软阴影做“幽灵卡片”
-  - 禁止卡片套卡片（无嵌套阴影容器）
+1. **寻找真正优秀的设计案例**
+   不急着自己发明视觉风格，先从成熟案例中找到值得研究的设计。
+2. **分析视觉结构**
+   研究它的构图、排版、色彩、空间、交互和内容组织，并映射到本项目真实内容。
+3. **精简高密度提示词 + 外包出图单卡分离**
+   - `prompts/<nn>-<slug>/DESIGN_PROMPT.md`：只写必要的品牌信息、内容、交互和工程约束，用于生成网页代码。
+   - `assets/art/<nn>-<slug>/ART_PROMPTS.md`：每张背景画幅的精确出图提示词（画幅比例、色值、留白安全区、目标文件名），可直接外包给 **Nano Banana / GPT Image / Midjourney** 等专业生图模型多轮抽卡，选中后覆盖对应文件名即刻生效，无需修改代码。
+4. **直接生成可运行原型**
+   不再用大量静态概念图替代真实网页，直接以原生 HTML / CSS / JS 落地可交互版本。
+5. **浏览器实测和审美评审**
+   看真实页面（桌面 `1440×900` 与移动端 `390×844`），比较实际效果，再决定是否修改。
 
 ---
 
-## 4. 动效工程（对齐 `emil-design-eng`）
+## 2. 开放式提示词展陈体系与权限控制
 
-- **唯一核心动效时刻（Authored Moment）**：背景原生 Canvas 交互点阵场——采用**阻尼弹簧物理插值**追踪指针位置，支持**光标拖动产生引力涟漪与速度尾迹**，鼠标静止时自动收敛休眠以降低 CPU/GPU 占用。
-- **高频快捷键零动画**：`⌘K` 命令面板开启/关闭 `0ms` 即时响应（Raycast 原则），绝不拖慢键盘流。
-- **按压与悬停手感**：
-  - 可点击按钮与卡片统一 `:active { transform: scale(0.97); }`
-  - 自定义曲线 `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`，时长严格 `140ms–220ms`
-  - **禁止** `transition: all`，必须显式声明过渡属性
-  - 所有 hover 动效与指针聚光灯统一包裹在 `@media (hover: hover) and (pointer: fine)` 中
-- **无障碍降级**：`@media (prefers-reduced-motion: reduce)` 下关闭点阵动态循环与位移过渡，仅保留静态微弱点阵与颜色反馈。
+门户通过 `prompts/manifest.json` 加载全部展陈版本，访客可在顶栏「展陈 / Prompt」抽屉或 `⌘K` 实时查阅原稿并切换皮肤（支持 `localStorage` 记忆与 `?edition=<id>` 直链）：
+
+| 编号 | Edition ID | 名称 | 视觉媒介与色板 | 资产与出图单卡目录 |
+| :--- | :--- | :--- | :--- | :--- |
+| `01` | `woodblock-atelier` | **和纸木刻**（默认） | 冷白和纸 · 雾蓝天色 · 普鲁士靛蓝 · 唯一朱砂日 `#D63227` | `assets/art/01-woodblock-atelier/` |
+| `02` | `kinetic-obsidian` | **黑曜石工作台**（V1 经典） | 深空黑曜石 `#090a0d` · 全域弹簧点阵 · 单色工程秩序 | 纯原生 Canvas，无外部位图 |
+| `03` | `cyanotype-archive` | **普鲁士蓝晒**（原创档案） | 深普鲁士蓝晒 `#0E3A6E` · 暖白棉纸 `#F8F6F0` · 植物与刻度反白剪影 | `assets/art/03-cyanotype-archive/` |
+
+### 管理员与访客的主题可见性权限
+- **访客与普通成员**：仅能看到并切换管理员已开放的主题列表（由 `id.wayne-apps.online/api/portal/editions` 下发，离线或本地预览时兜底读取 `prompts/manifest.json` 中的 `public` 字段）。
+- **管理员（`Wayne ID` 角色为 `owner`）**：登录后可浏览并试切全部主题（含未公开主题），并在 Prompt 展陈抽屉中直接勾选每套主题的「访客可见」开关，一键持久化到统一身份服务数据库。
 
 ---
 
-## 5. 数据驱动与边界红线
+## 3. 跨展陈不变的硬性设计原则
 
-1. **零构建直发**：纯静态 `index.html` + `styles.css` + `app.js` + `tools.json`，Caddy `file_server` 直接伺服，`git pull` 即生效。
-2. **`tools.json` 向下兼容**：必选字段为 `name / desc / url / status / order`；可选增强字段为 `enName / tag / accent / stack / highlights / sso`。
-3. **身份边界**：`id/` 目录与本地数据保持独立；门户前端仅提供统一的「Wayne ID」入口位与说明面板，待云服务器 Agent 收口登录后直接接入。
-4. **合规信息**：页脚永久保留 `鄂ICP备2026071446号-1`（链接至 `https://beian.miit.gov.cn/`）。
+- **独立子产品身份不可抹平**：**发票盒**始终保留暖纸账簿与朱红点缀，**日课**始终保留鼠尾草绿与暖白自然记录感。
+- **拒绝虚构内容**：不使用虚构产品截图、虚假遥测数据、虚构合作方 Logo 条或无意义英文装饰徽章。
+- **克制视觉与滚动微动效**：不使用紫蓝渐变、重度玻璃拟态与卡片套卡片；版画背景采用 `±18px` 克制滚动视差，并在 `@media (prefers-reduced-motion: reduce)` 下完全关闭。
+- **工程与合规边界**：纯原生零构建、`tools.json`（`cache: "no-store"`）、`0ms` `⌘K` 启动器、Caddy 侧屏蔽 `/id/*`、页脚永久保留 `鄂ICP备2026071446号-1`。

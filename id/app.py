@@ -81,6 +81,9 @@ CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY, at INTEGER NOT NULL, user_id INTEGER,
   action TEXT NOT NULL, detail TEXT
 );
+CREATE TABLE IF NOT EXISTS portal_settings (
+  key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL
+);
 """
 
 DEFAULT_APARTMENTS = [("A", 4, 4), ("B", 3, 3)]
@@ -266,9 +269,15 @@ class App:
         ck = cookies or {}
 
         if method == "OPTIONS" and path == "/api/session":
-            return self.session_preflight(headers)
+            return self.session_preflight(headers, methods="GET, OPTIONS")
+        if method == "OPTIONS" and path == "/api/portal/editions":
+            return self.session_preflight(headers, methods="GET, POST, OPTIONS")
         if method == "GET" and path == "/api/session":
             return self.session(ck, headers)
+        if method == "GET" and path == "/api/portal/editions":
+            return self.portal_editions_get(headers)
+        if method == "POST" and path == "/api/portal/editions":
+            return self.portal_editions_post(body, ck, headers)
         if method == "GET" and path == "/authorize":
             return self.authorize_get(q, ck)
         if method == "POST" and path == "/authorize":
@@ -419,12 +428,12 @@ class App:
                     ("Vary", "Origin")]
         return []
 
-    def session_preflight(self, headers):
+    def session_preflight(self, headers, methods="GET, OPTIONS"):
         origin = (headers.get("origin") or "").rstrip("/")
         if origin and origin in self.allowed_origins:
             return 204, [("Access-Control-Allow-Origin", origin),
                          ("Access-Control-Allow-Credentials", "true"),
-                         ("Access-Control-Allow-Methods", "GET, OPTIONS"),
+                         ("Access-Control-Allow-Methods", methods),
                          ("Access-Control-Allow-Headers", "Content-Type"),
                          ("Access-Control-Max-Age", "600"),
                          ("Vary", "Origin")], ""
@@ -439,6 +448,39 @@ class App:
         ident = self.identity(user)
         ident["authenticated"] = True
         return 200, base, json.dumps(ident, ensure_ascii=False)
+
+    def portal_editions_get(self, headers):
+        base = [("Content-Type", "application/json; charset=utf-8"),
+                ("Cache-Control", "no-store")] + self._cors(headers)
+        row = self.db.execute("SELECT value FROM portal_settings WHERE key='visible_editions'").fetchone()
+        editions = json.loads(row["value"]) if row else None
+        return 200, base, json.dumps({"visible_editions": editions}, ensure_ascii=False)
+
+    def portal_editions_post(self, body, ck, headers):
+        base = [("Content-Type", "application/json; charset=utf-8"),
+                ("Cache-Control", "no-store")] + self._cors(headers)
+        me = self.session_user(ck.get(COOKIE))
+        if not me:
+            return 401, base, json.dumps({"error": "not_authenticated"})
+        if me["role"] != "owner":
+            return 403, base, json.dumps({"error": "forbidden"})
+        try:
+            payload = json.loads(body or "{}")
+            editions = payload.get("visible_editions")
+            if not isinstance(editions, list) or not editions or not all(isinstance(x, str) and x.strip() for x in editions):
+                return 400, base, json.dumps({"error": "invalid_editions"})
+            cleaned = [x.strip() for x in editions]
+        except Exception:
+            return 400, base, json.dumps({"error": "invalid_json"})
+        self.db.execute(
+            "INSERT INTO portal_settings (key, value, updated_at) VALUES ('visible_editions', ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (json.dumps(cleaned, ensure_ascii=False), now()),
+        )
+        self.db.commit()
+        self.audit("portal_editions", me["id"], ",".join(cleaned))
+        self.db.commit()
+        return 200, base, json.dumps({"ok": True, "visible_editions": cleaned}, ensure_ascii=False)
 
     def _safe_next(self, target):
         target = (target or "").strip()
