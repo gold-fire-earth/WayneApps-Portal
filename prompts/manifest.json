@@ -13,7 +13,16 @@
       "themeColor": "#F4F8FB",
       "summary": "以当代极简日本新版画为视觉媒介，四幅无文字木刻原稿托起实时应用工作台与独立子产品气质。",
       "promptFile": "prompts/01-woodblock-atelier/DESIGN_PROMPT.md",
+      "artPromptsFile": "assets/art/01-woodblock-atelier/ART_PROMPTS.md",
       "artDir": "assets/art/01-woodblock-atelier/",
+      "artPlates": [
+        { "file": "hero-waves.webp", "label": "首屏 · 16:9 墨蓝卷浪与朱砂日" },
+        { "file": "lab-pine.webp", "label": "实验室 · 4:3 霜白海岸黑松" },
+        { "file": "twilight-moon.webp", "label": "尾屏 · 16:9 暗夜深海暮日" },
+        { "file": "footer-headland.webp", "label": "备选尾幅 · 21:9 双松岬角" },
+        { "file": "spot-tools.webp", "label": "器物小品 · 1:1 马莲与刻刀" },
+        { "file": "spot-lantern.webp", "label": "器物小品 · 1:1 孤灯泊舟" }
+      ],
       "palette": [
         "#F4F8FB",
         "#12396B",
@@ -26,12 +35,13 @@
       "code": "02",
       "name": "黑曜石工作台",
       "enName": "Kinetic Obsidian",
-      "badge": "V1 经典",
+      "badge": "独立骨架",
       "public": true,
-      "medium": "深空黑曜石 · 全域弹簧点阵 · 单色工程秩序",
+      "medium": "深空黑曜石 · Bento 精密控制台 · 全域弹簧点阵",
       "themeColor": "#090a0d",
-      "summary": "保留门户初版的冷峻暗黑工程风格，全域弹簧点阵配高对比深色表面，专注零干扰启动体验。",
+      "summary": "采用与画廊版完全不同的双栏 Bento 工程控制台骨架，首屏即达全部实时应用、指标与在研实验舱。",
       "promptFile": "prompts/02-kinetic-obsidian/DESIGN_PROMPT.md",
+      "layoutFile": "prompts/02-kinetic-obsidian/layout.html",
       "artDir": null,
       "palette": [
         "#090a0d",
@@ -51,7 +61,14 @@
       "themeColor": "#0E3A6E",
       "summary": "以 19 世纪安娜·阿特金斯蓝晒摄影为视觉媒介，深蓝显影块配暖白棉纸，兼顾档案秩序与实验浪漫。",
       "promptFile": "prompts/03-cyanotype-archive/DESIGN_PROMPT.md",
+      "artPromptsFile": "assets/art/03-cyanotype-archive/ART_PROMPTS.md",
       "artDir": "assets/art/03-cyanotype-archive/",
+      "artPlates": [
+        { "file": "hero-cyanotype.webp", "label": "首屏 · 16:9 普鲁士蓝晒底版" },
+        { "file": "works-cyanotype.webp", "label": "作品区 · 16:9 档案画幅" },
+        { "file": "lab-cyanotype.webp", "label": "实验室 · 4:3 植物标本蓝晒" },
+        { "file": "twilight-cyanotype.webp", "label": "尾屏 · 16:9 手工刷边深蓝" }
+      ],
       "palette": [
         "#0E3A6E",
         "#1E56A0",

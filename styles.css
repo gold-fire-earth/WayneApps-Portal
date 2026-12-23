@@ -336,8 +336,8 @@ input {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to bottom, rgba(232, 240, 246, 0.28) 0%, rgba(232, 240, 246, 0.08) 48%, rgba(22, 44, 70, 0.16) 100%),
-    url("assets/art/01-woodblock-atelier/hero-waves.jpg") center bottom / cover no-repeat;
+    linear-gradient(to bottom, rgba(244, 248, 251, 0.24) 0%, rgba(244, 248, 251, 0.06) 48%, rgba(4, 15, 32, 0.16) 100%),
+    url("assets/art/01-woodblock-atelier/hero-waves.webp") center bottom / cover no-repeat;
   opacity: var(--art-opacity);
   pointer-events: none;
   transition: opacity 320ms ease;
@@ -1080,8 +1080,8 @@ input {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to bottom, rgba(232, 240, 246, 0.14) 0%, rgba(22, 44, 70, 0.18) 100%),
-    url("assets/art/01-woodblock-atelier/lab-pine.jpg") center / cover no-repeat;
+    linear-gradient(to bottom, rgba(244, 248, 251, 0.12) 0%, rgba(22, 44, 70, 0.16) 100%),
+    url("assets/art/01-woodblock-atelier/lab-pine.webp") center / cover no-repeat;
   opacity: var(--art-opacity);
   pointer-events: none;
 }
@@ -1316,7 +1316,7 @@ input {
   inset: 0;
   background:
     linear-gradient(to bottom, rgba(14, 30, 50, 0.42) 0%, rgba(14, 30, 50, 0.62) 100%),
-    url("assets/art/01-woodblock-atelier/twilight-moon.jpg") center / cover no-repeat;
+    url("assets/art/01-woodblock-atelier/twilight-moon.webp") center / cover no-repeat;
   opacity: var(--art-opacity);
   pointer-events: none;
 }
@@ -1882,28 +1882,39 @@ input {
   will-change: transform;
 }
 
+[data-edition="cyanotype-archive"] .hero,
+[data-edition="cyanotype-archive"] .bay-frame,
+[data-edition="cyanotype-archive"] .pine-frame,
+[data-edition="cyanotype-archive"] .twilight-section {
+  background-color: #0e3a6e;
+}
+
+[data-edition="cyanotype-archive"] .pine-frame {
+  min-height: 520px;
+}
+
 [data-edition="cyanotype-archive"] .hero-art {
   background:
-    linear-gradient(to bottom, rgba(14, 58, 110, 0.24) 0%, rgba(14, 58, 110, 0.12) 55%, rgba(9, 34, 68, 0.34) 100%),
-    url("assets/art/03-cyanotype-archive/hero-cyanotype.jpg") center / cover no-repeat;
+    linear-gradient(to bottom, rgba(14, 58, 110, 0.22) 0%, rgba(14, 58, 110, 0.1) 55%, rgba(9, 34, 68, 0.32) 100%),
+    url("assets/art/03-cyanotype-archive/hero-cyanotype.webp") center / cover no-repeat;
 }
 
 [data-edition="cyanotype-archive"] .bay-art {
   background:
-    linear-gradient(135deg, rgba(14, 58, 110, 0.34) 0%, rgba(14, 58, 110, 0.2) 55%, rgba(9, 34, 68, 0.42) 100%),
-    url("assets/art/03-cyanotype-archive/works-cyanotype.jpg") center / cover no-repeat;
+    linear-gradient(135deg, rgba(14, 58, 110, 0.32) 0%, rgba(14, 58, 110, 0.18) 55%, rgba(9, 34, 68, 0.4) 100%),
+    url("assets/art/03-cyanotype-archive/works-cyanotype.webp") center / cover no-repeat;
 }
 
 [data-edition="cyanotype-archive"] .pine-art {
   background:
-    linear-gradient(to bottom, rgba(14, 58, 110, 0.12) 0%, rgba(9, 34, 68, 0.24) 100%),
-    url("assets/art/03-cyanotype-archive/lab-cyanotype.jpg") center / cover no-repeat;
+    linear-gradient(to bottom, rgba(14, 58, 110, 0.08) 0%, rgba(9, 34, 68, 0.22) 100%),
+    url("assets/art/03-cyanotype-archive/lab-cyanotype.webp") center 12% / cover no-repeat;
 }
 
 [data-edition="cyanotype-archive"] .twilight-art {
   background:
-    linear-gradient(to bottom, rgba(9, 34, 68, 0.28) 0%, rgba(9, 34, 68, 0.46) 100%),
-    url("assets/art/03-cyanotype-archive/twilight-cyanotype.jpg") center / cover no-repeat;
+    linear-gradient(to bottom, rgba(9, 34, 68, 0.26) 0%, rgba(9, 34, 68, 0.44) 100%),
+    url("assets/art/03-cyanotype-archive/twilight-cyanotype.webp") center / cover no-repeat;
 }
 
 [data-edition="cyanotype-archive"] .topbar .brand-link,
@@ -2080,7 +2091,7 @@ input {
 [data-edition="woodblock-atelier"] .twilight-art {
   background:
     linear-gradient(to bottom, rgba(4, 15, 32, 0.22) 0%, rgba(4, 15, 32, 0.42) 72%, rgba(4, 15, 32, 0.88) 100%),
-    url("assets/art/01-woodblock-atelier/twilight-moon.jpg") center bottom / cover no-repeat;
+    url("assets/art/01-woodblock-atelier/twilight-moon.webp") center bottom / cover no-repeat;
 }
 
 [data-edition="woodblock-atelier"] .site-footer {
@@ -2100,7 +2111,7 @@ input {
   color: #ffffff;
 }
 
-/* 21:9 Symmetrical Twin-Pine Headland (kept available in assets/art/01-woodblock-atelier/ as alternate plate) */
+/* 21:9 Symmetrical Twin-Pine Headland (exhibited in Prompt Drawer as alternate plate) */
 .headland-finale {
   position: relative;
   z-index: 2;
@@ -2115,7 +2126,7 @@ input {
 .headland-art {
   position: absolute;
   inset: 0;
-  background: url("assets/art/01-woodblock-atelier/footer-headland.jpg") center bottom / cover no-repeat;
+  background: url("assets/art/01-woodblock-atelier/footer-headland.webp") center bottom / cover no-repeat;
   transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.035);
   will-change: transform;
 }
@@ -2213,6 +2224,448 @@ input {
     transform: none !important;
   }
   .cursor-ring {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Edition 02 Dedicated Skeleton: Kinetic Obsidian Bento Cockpit
+   ========================================================================== */
+.obsidian-cockpit {
+  position: relative;
+  z-index: 2;
+  padding: 40px 0 64px;
+}
+
+.cockpit-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.cockpit-head-copy {
+  max-width: 660px;
+}
+
+.cockpit-eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--accent-live);
+}
+
+.cockpit-title {
+  margin: 0 0 8px;
+  font-family: var(--font-sans);
+  font-size: clamp(1.8rem, 3.2vw, 2.45rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--ink-primary);
+}
+
+.cockpit-bio {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+.cockpit-bio code {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-primary);
+}
+
+.cockpit-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cockpit-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.82fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.cockpit-main-col,
+.cockpit-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.cockpit-panel {
+  background: rgba(17, 19, 24, 0.92);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.obsidian-cockpit .studio-desk {
+  max-width: none;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.cockpit-works-panel,
+.cockpit-lab-panel,
+.cockpit-principles-panel,
+.cockpit-kpi-panel {
+  padding: 20px;
+}
+
+.cockpit-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.cockpit-panel-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.cockpit-works-panel .works-stage {
+  gap: 14px;
+}
+
+.cockpit-works-panel .work-card {
+  padding: 18px;
+}
+
+.cockpit-works-panel .work-title {
+  font-size: 1.25rem;
+}
+
+.cockpit-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cockpit-kpi {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cockpit-kpi-num {
+  font-family: var(--font-mono);
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink-primary);
+}
+
+.cockpit-kpi-label {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.cockpit-lab-body {
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.cockpit-lab-body .lab-name {
+  font-size: 1.12rem;
+}
+
+.cockpit-lab-body .lab-desc {
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+
+.cockpit-principles-list {
+  list-style: none;
+  margin: 10px 0 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.cockpit-principles-list strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.cockpit-side-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 960px) {
+  .cockpit-bento {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .obsidian-cockpit {
+    padding: 28px 0 48px;
+  }
+  .cockpit-works-panel .works-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   95 -> 100 Craft Polish: Paper Grain, View Transitions, Gallery Drawer & Mobile Focus
+   ========================================================================== */
+
+/* 3% Organic Paper Fiber Grain for Washi (01) & Cotton Cyanotype (03) */
+[data-edition="woodblock-atelier"] body::after,
+[data-edition="cyanotype-archive"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Smooth 240ms Edition Crossfade via View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Prompt Drawer: Tabs, Click-to-Copy Palette Strip & Art Plate Gallery */
+.reader-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.reader-tabs {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.reader-tab {
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.reader-tab:hover {
+  color: var(--ink-primary);
+}
+
+.reader-tab.is-active {
+  background: var(--accent-indigo);
+  color: #ffffff;
+}
+
+[data-edition="kinetic-obsidian"] .reader-tab.is-active {
+  color: #090a0d;
+}
+
+.reader-palette {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-surface-subtle);
+}
+
+.palette-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 120ms ease;
+}
+
+.palette-chip:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.palette-chip i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  display: block;
+}
+
+.palette-hint {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.reader-gallery {
+  display: flex;
+  gap: 10px;
+  padding: 12px 18px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+}
+
+.reader-gallery[hidden] {
+  display: none;
+}
+
+.gallery-thumb {
+  flex: 0 0 auto;
+  width: 128px;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-subtle);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 150ms ease, transform 140ms ease;
+}
+
+.gallery-thumb:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.gallery-thumb img {
+  display: block;
+  width: 100%;
+  height: 74px;
+  object-fit: cover;
+  background: var(--bg-sky);
+}
+
+.gallery-thumb span {
+  display: block;
+  padding: 5px 7px;
+  font-size: 0.68rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Art Plate Fullscreen Lightbox */
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(8, 14, 24, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.lightbox-backdrop.open {
+  display: flex;
+}
+
+.lightbox-frame {
+  max-width: min(92vw, 1080px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-modal);
+}
+
+.lightbox-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(88vh - 54px);
+  object-fit: contain;
+  background: #0b1524;
+}
+
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  border-top: 1px solid var(--border-hairline);
+}
+
+/* Mobile Focal Point Anchors (390x844 composition preservation) */
+@media (max-width: 680px) {
+  [data-edition="woodblock-atelier"] .hero-art {
+    background-position: 78% bottom;
+  }
+  [data-edition="woodblock-atelier"] .twilight-art {
+    background-position: 76% bottom;
+  }
+  [data-edition="cyanotype-archive"] .hero-art {
+    background-position: center 22%;
+  }
+  [data-edition="cyanotype-archive"] .pine-frame {
+    min-height: 440px;
+  }
+  [data-edition="cyanotype-archive"] .pine-art {
+    background-position: center 10%;
+  }
+  .palette-hint {
     display: none;
   }
 }

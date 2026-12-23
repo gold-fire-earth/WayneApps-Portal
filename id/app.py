@@ -7,7 +7,7 @@
   3. /api/me     子应用读取身份与权限
   4. /logout     服务端销毁会话
 
-页面视觉与门户 www.wayne-apps.online 统一（Kinetic Obsidian 暗房风格）。
+页面视觉与门户 www.wayne-apps.online 统一（自适应 03 普鲁士蓝晒 / 01 和纸木刻 / 02 黑曜石三套主题）。
 底层表结构与 JSON 契约保持兼容，确保已接入子应用无感升级。
 """
 import base64
@@ -499,8 +499,7 @@ class App:
         role_label = "管理员" if ident.get("role") == "owner" else "成员"
         logout_url = "/logout?" + urllib.parse.urlencode({"post_logout_redirect_uri": PORTAL_URL})
         admin_btn = '<a class="btn" href="/admin">管理后台</a>' if ident.get("role") == "owner" else ""
-        body = f"""<div class="brand"><span class="dot"></span><span>wayne-apps.online · id</span></div>
-<h1>Wayne ID</h1>
+        body = f"""<h1>Wayne ID</h1>
 <p class="lead">当前已登录为 <strong class="ink">{html.escape(str(ident.get("preferred_username") or ""))}</strong>。</p>
 <div class="meta-box">
   <div class="meta-row"><span>角色</span><span>{role_label}</span></div>
@@ -581,8 +580,7 @@ class App:
         options = "".join(
             f'<option value="{s}"{" selected" if s==w["state"] else ""}>{label}（{s}）</option>'
             for s, label in state_labels)
-        body = f"""<div class="brand"><span class="dot"></span><span>wayne-apps.online · admin</span></div>
-<h1>管理后台</h1>
+        body = f"""<h1>管理后台</h1>
 <p class="lead">账号 <strong class="ink mono">{len(rs)}</strong> 个 · 注册状态 <strong class="ink mono">{w['state']}</strong> · 已用名额 <strong class="ink mono">{w['used']}</strong></p>
 <form method="post" action="/admin/window" class="admin-form">
   <div class="field"><label for="state">注册开关</label><select id="state" name="state">{options}</select></div>
@@ -592,7 +590,7 @@ class App:
 <table><thead><tr><th>编号</th><th>用户名</th><th>角色</th></tr></thead>
 <tbody>{rows}</tbody></table>
 <div class="footer-links"><a href="/">← 返回账号</a><a href="{PORTAL_URL}">返回门户</a></div>"""
-        return 200, [("Content-Type", "text/html; charset=utf-8")], self.page("管理后台 · Wayne ID", body, wide=True)
+        return 200, [("Content-Type", "text/html; charset=utf-8")], self.page("管理后台 · Wayne ID", body, wide=True, brand_suffix="admin")
 
     def admin_window(self, form, ck):
         me = self.session_user(ck.get(COOKIE))
@@ -616,45 +614,116 @@ class App:
             return f"{COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{secure}"
         return f"{COOKIE}={value}; Path=/; HttpOnly; SameSite=Lax; Max-Age={SESSION_TTL}{secure}"
 
-    def page(self, title, body, wide=False):
+    def page(self, title, body, wide=False, brand_suffix="id"):
         max_w = "640px" if wide else "440px"
-        return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+        return f"""<!DOCTYPE html><html lang="zh-CN" data-edition="cyanotype-archive"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090a0d">
+<meta name="theme-color" id="meta-theme-color" content="#0E3A6E">
 <title>{html.escape(title)}</title>
+<script>
+(function(){{
+  try{{
+    var p=new URLSearchParams(location.search);
+    var q=p.get("edition");
+    var s=localStorage.getItem("wayne_id_edition");
+    var ed=q||s||"cyanotype-archive";
+    var colors={{"cyanotype-archive":"#0E3A6E","woodblock-atelier":"#F4F8FB","kinetic-obsidian":"#090a0d"}};
+    if(!colors[ed]) ed="cyanotype-archive";
+    if(q&&colors[q]) localStorage.setItem("wayne_id_edition",q);
+    document.documentElement.setAttribute("data-edition",ed);
+    var m=document.getElementById("meta-theme-color");
+    if(m) m.setAttribute("content",colors[ed]);
+  }}catch(e){{}}
+}})();
+</script>
 <style>
-:root{{
-  --bg:#090a0d;--surface:#101217;--surface-el:#161921;
-  --border:rgba(255,255,255,.085);--border-strong:rgba(255,255,255,.2);
-  --ink:#eef0f4;--ink-2:#9aa2b1;--ink-3:#707889;
-  --live:#34d399;--err:#e05a4d;--err-bg:rgba(224,90,77,.1);--err-bd:rgba(224,90,77,.28);
-  --ease:cubic-bezier(.23,1,.32,1);
+:root,[data-edition="cyanotype-archive"]{{
+  color-scheme:light;
+  --bg:#0e3a6e;--bg-pattern:linear-gradient(rgba(248,246,240,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(248,246,240,.06) 1px,transparent 1px);
+  --bg-size:36px 36px;
+  --card:rgba(253,252,248,.97);--surface-el:#f2efe6;--input-bg:#ffffff;--meta-bg:#f4f1e8;
+  --border:rgba(14,58,110,.15);--border-strong:rgba(14,58,110,.34);
+  --ink:#102a4c;--ink-2:#395374;--ink-3:#667c98;
+  --btn-bg:#0e3a6e;--btn-ink:#fdfcf8;--btn-hover:#0a2b52;--btn-sec-hover:#e8e4d8;
+  --dot:#1e56a0;--err:#b91c1c;--err-bg:rgba(185,28,28,.08);--err-bd:rgba(185,28,28,.24);
+  --shadow:0 24px 60px -18px rgba(5,20,42,.48),0 4px 16px -4px rgba(5,20,42,.18);
+  --paper-grain:0.032;
+  --serif:"Iowan Old Style","Baskerville","Songti SC","Noto Serif SC",Georgia,serif;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --mono:"SF Mono","JetBrains Mono",ui-monospace,Menlo,Monaco,Consolas,monospace;
+  --head-font:var(--serif);
+  --ease:cubic-bezier(.23,1,.32,1);
+}}
+[data-edition="woodblock-atelier"]{{
+  color-scheme:light;
+  --bg:#edf4f9;
+  --bg-pattern:radial-gradient(circle at 82% 16%,rgba(200,66,49,.14) 0%,rgba(200,66,49,0) 22%),linear-gradient(to bottom,#f4f8fb 0%,#dfedf7 68%,#12396b 100%);
+  --bg-size:100% 100%;
+  --card:rgba(255,255,255,.96);--surface-el:#f4f8fb;--input-bg:#ffffff;--meta-bg:#f5f8fb;
+  --border:rgba(22,44,70,.12);--border-strong:rgba(22,44,70,.28);
+  --ink:#142840;--ink-2:#41556b;--ink-3:#6c7f94;
+  --btn-bg:#12396b;--btn-ink:#ffffff;--btn-hover:#0c284d;--btn-sec-hover:#e8f0f6;
+  --dot:#c84231;--err:#b91c1c;--err-bg:rgba(200,66,49,.08);--err-bd:rgba(200,66,49,.26);
+  --shadow:0 24px 60px -18px rgba(14,30,50,.22),0 4px 16px -4px rgba(14,30,50,.08);
+  --paper-grain:0.03;
+  --head-font:var(--serif);
+}}
+[data-edition="kinetic-obsidian"]{{
+  color-scheme:dark;
+  --bg:#090a0d;
+  --bg-pattern:radial-gradient(rgba(154,162,177,.14) 1px,transparent 1px);
+  --bg-size:30px 30px;
+  --card:rgba(16,18,23,.94);--surface-el:#161921;--input-bg:#090a0d;--meta-bg:rgba(9,10,13,.65);
+  --border:rgba(255,255,255,.09);--border-strong:rgba(255,255,255,.22);
+  --ink:#eef0f4;--ink-2:#9aa2b1;--ink-3:#707889;
+  --btn-bg:#eef0f4;--btn-ink:#090a0d;--btn-hover:#ffffff;--btn-sec-hover:#1f2430;
+  --dot:#34d399;--err:#f5a39a;--err-bg:rgba(224,90,77,.12);--err-bd:rgba(224,90,77,.28);
+  --shadow:0 28px 70px -18px rgba(0,0,0,.72);
+  --paper-grain:0;
+  --head-font:var(--sans);
 }}
 *,*::before,*::after{{box-sizing:border-box}}
-html{{color-scheme:dark;background:var(--bg)}}
+html{{background:var(--bg)}}
 body{{
   margin:0;min-height:100vh;padding:28px 18px;
   display:flex;align-items:center;justify-content:center;
   background-color:var(--bg);
-  background-image:radial-gradient(rgba(154,162,177,.13) 1px,transparent 1px);
-  background-size:30px 30px;
+  background-image:var(--bg-pattern);
+  background-size:var(--bg-size);
   color:var(--ink);font:14.5px/1.65 var(--sans);-webkit-font-smoothing:antialiased;
+  transition:background-color 220ms var(--ease),color 220ms var(--ease);
 }}
-::selection{{background:rgba(238,240,244,.18);color:#fff}}
-:focus-visible{{outline:2px solid var(--ink);outline-offset:2px}}
+body::after{{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  opacity:var(--paper-grain);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}}
+::selection{{background:rgba(14,58,110,.18)}}
+:focus-visible{{outline:2px solid var(--btn-bg);outline-offset:2px}}
 .wrap{{
+  position:relative;z-index:2;
   width:100%;max-width:{max_w};
-  background:rgba(16,18,23,.92);border:1px solid var(--border);
+  background:var(--card);border:1px solid var(--border);
   border-radius:16px;padding:30px 28px;
+  box-shadow:var(--shadow);
+  transition:background-color 220ms var(--ease),border-color 220ms var(--ease);
+}}
+.top-row{{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;
 }}
 .brand{{
-  display:inline-flex;align-items:center;gap:8px;margin-bottom:20px;
+  display:inline-flex;align-items:center;gap:8px;margin-bottom:0;
   font:12px/1 var(--mono);color:var(--ink-3);letter-spacing:-.01em;
 }}
-.dot{{width:7px;height:7px;border-radius:50%;background:var(--live);flex-shrink:0}}
-h1{{font-size:24px;font-weight:650;letter-spacing:-.025em;margin:0 0 8px;line-height:1.2}}
+.theme-dots{{display:inline-flex;align-items:center;gap:6px}}
+.theme-dot{{
+  width:14px;height:14px;border-radius:50%;padding:0;border:1.5px solid var(--border-strong);
+  cursor:pointer;transition:transform 140ms var(--ease),box-shadow 140ms var(--ease);
+}}
+.theme-dot:hover{{transform:scale(1.15)}}
+.theme-dot.is-active{{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--btn-bg)}}
+.dot{{width:8px;height:8px;border-radius:50%;background:var(--dot);flex-shrink:0}}
+h1{{font-family:var(--head-font);font-size:25px;font-weight:650;letter-spacing:-.02em;margin:0 0 8px;line-height:1.2}}
 .lead{{margin:0 0 20px;font-size:14px;color:var(--ink-2);line-height:1.6}}
 .sub{{margin:0 0 20px;font-size:13.5px;color:var(--ink-3);line-height:1.6}}
 .ink{{color:var(--ink);font-weight:600}}
@@ -663,14 +732,14 @@ label{{display:block;font-size:12.5px;color:var(--ink-2);margin:14px 0 6px;font-
 input,select{{
   width:100%;height:40px;padding:0 12px;
   border:1px solid var(--border);border-radius:8px;
-  background:var(--bg);color:var(--ink);font:14px var(--sans);
+  background:var(--input-bg);color:var(--ink);font:14px var(--sans);
   transition:border-color 150ms var(--ease),background-color 150ms var(--ease);
 }}
-input:focus,select:focus{{border-color:var(--border-strong);outline:none;background:#0d0f14}}
+input:focus,select:focus{{border-color:var(--border-strong);outline:none}}
 .err{{
   margin:14px 0 0;padding:9px 12px;border-radius:8px;
   background:var(--err-bg);border:1px solid var(--err-bd);
-  color:#f5a39a;font-size:13px;
+  color:var(--err);font-size:13px;
 }}
 .btn{{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -681,14 +750,14 @@ input:focus,select:focus{{border-color:var(--border-strong);outline:none;backgro
 }}
 .btn:active{{transform:scale(.97)}}
 .btn.primary{{
-  background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;
+  background:var(--btn-bg);color:var(--btn-ink);border-color:var(--btn-bg);font-weight:600;
 }}
 .btn.full{{width:100%;margin-top:20px;height:40px}}
 .btn.ghost{{background:transparent;color:var(--ink-2)}}
 .actions{{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}}
 .meta-box{{
   display:grid;gap:10px;padding:14px 16px;margin:0 0 18px;
-  border:1px solid var(--border);border-radius:10px;background:rgba(9,10,13,.6);
+  border:1px solid var(--border);border-radius:10px;background:var(--meta-bg);
 }}
 .meta-row{{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:13.5px}}
 .meta-row span:first-child{{color:var(--ink-3);font-size:12.5px}}
@@ -705,8 +774,8 @@ table{{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}}
 th,td{{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);font-weight:400}}
 th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
 @media(hover:hover) and (pointer:fine){{
-  .btn:hover{{border-color:var(--border-strong);background:#1c202a}}
-  .btn.primary:hover{{background:#fff;border-color:#fff}}
+  .btn:hover{{border-color:var(--border-strong);background:var(--btn-sec-hover)}}
+  .btn.primary:hover{{background:var(--btn-hover);border-color:var(--btn-hover)}}
   .footer-links a:hover{{color:var(--ink)}}
 }}
 @media(max-width:560px){{
@@ -714,18 +783,36 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
   .admin-form{{grid-template-columns:1fr}}
 }}
 @media(prefers-reduced-motion:reduce){{*,*::before,*::after{{transition:none!important}}}}
-</style></head><body><main class="wrap">{body}</main></body></html>"""
+</style></head><body><main class="wrap"><div class="top-row"><div class="brand"><span class="dot"></span><span>wayne-apps.online · {html.escape(brand_suffix)}</span></div><div class="theme-dots" aria-label="切换登录页主题"><button type="button" class="theme-dot" data-ed="cyanotype-archive" style="background:#0E3A6E" title="03 普鲁士蓝晒"></button><button type="button" class="theme-dot" data-ed="woodblock-atelier" style="background:#C84231" title="01 和纸木刻"></button><button type="button" class="theme-dot" data-ed="kinetic-obsidian" style="background:#090a0d" title="02 黑曜石工作台"></button></div></div>{body}</main>
+<script>
+(function(){{
+  var colors={{"cyanotype-archive":"#0E3A6E","woodblock-atelier":"#F4F8FB","kinetic-obsidian":"#090a0d"}};
+  var dots=document.querySelectorAll(".theme-dot");
+  function setEd(ed){{
+    if(!colors[ed]) return;
+    document.documentElement.setAttribute("data-edition",ed);
+    var m=document.getElementById("meta-theme-color");
+    if(m) m.setAttribute("content",colors[ed]);
+    try{{localStorage.setItem("wayne_id_edition",ed)}}catch(e){{}}
+    dots.forEach(function(d){{d.classList.toggle("is-active",d.getAttribute("data-ed")===ed)}});
+  }}
+  var cur=document.documentElement.getAttribute("data-edition")||"cyanotype-archive";
+  dots.forEach(function(d){{
+    d.classList.toggle("is-active",d.getAttribute("data-ed")===cur);
+    d.addEventListener("click",function(){{setEd(d.getAttribute("data-ed"))}});
+  }});
+}})();
+</script></body></html>"""
 
     def simple(self, title, msg):
-        return self.page(title, f'<div class="brand"><span class="dot"></span><span>wayne-apps.online · id</span></div><h1>{html.escape(title)}</h1><p class="lead">{html.escape(msg)}</p><div class="footer-links"><a href="{PORTAL_URL}">← 返回门户</a><a href="/login">前往登录</a></div>')
+        return self.page(title, f'<h1>{html.escape(title)}</h1><p class="lead">{html.escape(msg)}</p><div class="footer-links"><a href="{PORTAL_URL}">← 返回门户</a><a href="/login">前往登录</a></div>')
 
     def auth_page(self, q, error):
         hidden = "".join(
             f'<input type="hidden" name="{html.escape(k)}" value="{html.escape(str(v))}">'
             for k, v in q.items() if k not in ("username", "password"))
         err = f'<p class="err">{html.escape(error)}</p>' if error else ""
-        body = f"""<div class="brand"><span class="dot"></span><span>wayne-apps.online · id</span></div>
-<h1>授权登录</h1>
+        body = f"""<h1>授权登录</h1>
 <p class="lead">正在为 <strong class="ink mono">{html.escape(q.get('client_id',''))}</strong> 授权访问 Wayne ID 身份。</p>
 <form method="post" action="/authorize?{html.escape(urllib.parse.urlencode(q), quote=True)}">
   <label for="u">用户名</label><input id="u" name="username" autocomplete="username" required>
@@ -743,9 +830,8 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
         err = f'<p class="err">{html.escape(ctx.get("error",""))}</p>' if ctx.get("error") else ""
         ok, why = self.registration_open()
         if not ok:
-            return self.page("暂未开放注册", f'<div class="brand"><span class="dot"></span><span>wayne-apps.online · id</span></div><h1>暂未开放注册</h1><p class="lead">{html.escape(why)}</p><div class="footer-links"><a href="{PORTAL_URL}">← 返回门户</a><a href="{html.escape(login_href, quote=True)}">已有账号？登录</a></div>')
-        body = f"""<div class="brand"><span class="dot"></span><span>wayne-apps.online · id</span></div>
-<h1>注册账号</h1>
+            return self.page("暂未开放注册", f'<h1>暂未开放注册</h1><p class="lead">{html.escape(why)}</p><div class="footer-links"><a href="{PORTAL_URL}">← 返回门户</a><a href="{html.escape(login_href, quote=True)}">已有账号？登录</a></div>')
+        body = f"""<h1>注册账号</h1>
 <p class="lead">创建 Wayne ID 账号，通行门户与各子应用。</p>
 <form method="post" action="/register">
   <input type="hidden" name="next" value="{nxt_esc}">
@@ -761,8 +847,7 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
         nxt_esc = html.escape(nxt)
         reg_href = "/register" + ("?" + urllib.parse.urlencode({"next": nxt}) if nxt else "")
         err = f'<p class="err">{html.escape(ctx.get("error",""))}</p>' if ctx.get("error") else ""
-        body = f"""<div class="brand"><span class="dot"></span><span>wayne-apps.online · id</span></div>
-<h1>登录</h1>
+        body = f"""<h1>登录</h1>
 <p class="lead">使用 Wayne ID 账号，通行门户与各子应用。</p>
 <form method="post" action="/login">
   <input type="hidden" name="next" value="{nxt_esc}">

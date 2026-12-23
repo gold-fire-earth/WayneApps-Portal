@@ -45,10 +45,11 @@
         code: "02",
         name: "黑曜石工作台",
         enName: "Kinetic Obsidian",
-        badge: "V1 经典",
-        medium: "深空黑曜石 · 全域弹簧点阵 · 单色工程秩序",
+        badge: "独立骨架",
+        medium: "深空黑曜石 · Bento 精密控制台 · 全域弹簧点阵",
         themeColor: "#090a0d",
         promptFile: "prompts/02-kinetic-obsidian/DESIGN_PROMPT.md",
+        layoutFile: "prompts/02-kinetic-obsidian/layout.html",
         palette: ["#090a0d", "#14161c", "#e4e8f0", "#34d399"]
       },
       {
@@ -82,9 +83,14 @@
   let inspectedEditionId = activeEditionId;
   const promptCache = new Map();
 
+  const stageEl = document.getElementById("edition-stage");
+  const defaultStageHtml = stageEl ? stageEl.innerHTML : "";
+  const layoutCache = new Map();
+  let mountedLayoutKey = "default";
+
   const metaThemeColor = document.getElementById("meta-theme-color");
   const editionPillLabel = document.getElementById("edition-pill-label");
-  const deskEditionNote = document.getElementById("desk-edition-note");
+  let deskEditionNote = document.getElementById("desk-edition-note");
   const promptsBackdrop = document.getElementById("prompts-backdrop");
   const editionListEl = document.getElementById("edition-list");
   const readerFileEl = document.getElementById("reader-file");
@@ -93,41 +99,113 @@
   const applyEditionBtn = document.getElementById("apply-edition-btn");
 
   let repaintCanvas = () => {};
+  let refreshMotionPlates = () => {};
+  let rebindStageDOM = () => {};
 
   function getEditionById(id) {
     return editions.find((ed) => ed.id === id) || editions[0];
   }
 
+  async function mountEditionLayout(ed) {
+    if (!stageEl) return;
+    const targetKey = ed.layoutFile || "default";
+    if (targetKey === mountedLayoutKey) return;
+
+    const prevQuery = document.getElementById("desk-filter")?.value || "";
+    let nextHtml = defaultStageHtml;
+
+    if (ed.layoutFile) {
+      if (layoutCache.has(ed.layoutFile)) {
+        nextHtml = layoutCache.get(ed.layoutFile);
+      } else {
+        try {
+          const res = await fetch(ed.layoutFile, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          nextHtml = await res.text();
+          layoutCache.set(ed.layoutFile, nextHtml);
+        } catch (err) {
+          nextHtml = defaultStageHtml;
+        }
+      }
+    }
+
+    if (activeEditionId !== ed.id) return;
+    stageEl.innerHTML = nextHtml;
+    mountedLayoutKey = nextHtml === defaultStageHtml ? "default" : targetKey;
+    rebindStageDOM(prevQuery);
+    refreshMotionPlates();
+  }
+
+  const readerPaletteEl = document.getElementById("reader-palette");
+  const readerGalleryEl = document.getElementById("reader-gallery");
+  const readerSecondaryTab = document.getElementById("reader-secondary-tab");
+  const readerTabBtns = document.querySelectorAll(".reader-tab");
+  const artLightbox = document.getElementById("art-lightbox");
+  const lightboxImg = document.getElementById("lightbox-img");
+  const lightboxCaption = document.getElementById("lightbox-caption");
+  const closeLightboxBtn = document.getElementById("close-lightbox");
+  let activeReaderTab = "design";
+
+  function openLightbox(src, caption) {
+    if (!artLightbox || !lightboxImg) return;
+    lightboxImg.src = src;
+    lightboxImg.alt = caption || "";
+    if (lightboxCaption) lightboxCaption.textContent = caption || "";
+    artLightbox.classList.add("open");
+  }
+
+  function closeLightbox() {
+    if (!artLightbox) return;
+    artLightbox.classList.remove("open");
+  }
+
+  if (closeLightboxBtn) closeLightboxBtn.addEventListener("click", closeLightbox);
+  if (artLightbox) {
+    artLightbox.addEventListener("click", (e) => {
+      if (e.target === artLightbox) closeLightbox();
+    });
+  }
+
   function applyEdition(id, { persist = true, silent = false } = {}) {
     const ed = getEditionById(id);
     if (!ed) return;
-    activeEditionId = ed.id;
-    document.documentElement.setAttribute("data-edition", ed.id);
-    if (metaThemeColor && ed.themeColor) {
-      metaThemeColor.setAttribute("content", ed.themeColor);
-    }
-    if (editionPillLabel) editionPillLabel.textContent = ed.name;
-    if (deskEditionNote) deskEditionNote.textContent = `当前展陈：${ed.code} · ${ed.name}`;
+    const commit = () => {
+      activeEditionId = ed.id;
+      document.documentElement.setAttribute("data-edition", ed.id);
+      if (metaThemeColor && ed.themeColor) {
+        metaThemeColor.setAttribute("content", ed.themeColor);
+      }
+      if (editionPillLabel) editionPillLabel.textContent = ed.name;
+      if (deskEditionNote) deskEditionNote.textContent = `当前展陈：${ed.code} · ${ed.name}`;
 
-    if (persist) {
-      try {
-        localStorage.setItem(EDITION_STORAGE_KEY, ed.id);
-      } catch (e) {}
-      try {
-        const url = new URL(window.location.href);
-        if (ed.id === defaultEditionId) {
-          url.searchParams.delete("edition");
-        } else {
-          url.searchParams.set("edition", ed.id);
-        }
-        window.history.replaceState({}, "", url.toString());
-      } catch (e) {}
-    }
+      if (persist) {
+        try {
+          localStorage.setItem(EDITION_STORAGE_KEY, ed.id);
+        } catch (e) {}
+        try {
+          const url = new URL(window.location.href);
+          if (ed.id === defaultEditionId) {
+            url.searchParams.delete("edition");
+          } else {
+            url.searchParams.set("edition", ed.id);
+          }
+          window.history.replaceState({}, "", url.toString());
+        } catch (e) {}
+      }
 
-    repaintCanvas();
-    renderEditionList();
-    syncApplyButton();
-    buildCommandItems();
+      mountEditionLayout(ed);
+      repaintCanvas();
+      renderEditionList();
+      syncApplyButton();
+      buildCommandItems();
+      if (typeof syncIdLinks === "function") syncIdLinks();
+    };
+
+    if (!silent && !reducedMotion && typeof document.startViewTransition === "function") {
+      document.startViewTransition(commit);
+    } else {
+      commit();
+    }
     if (!silent) showToast(`已切换至「${ed.code} · ${ed.name}」展陈`);
   }
 
@@ -138,32 +216,106 @@
     applyEditionBtn.disabled = isCurrent;
   }
 
-  async function inspectEdition(id) {
+  function renderReaderPalette(ed) {
+    if (!readerPaletteEl) return;
+    readerPaletteEl.innerHTML = "";
+    (ed.palette || []).forEach((hex) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "palette-chip";
+      chip.title = `点击复制 ${hex}`;
+      const dot = document.createElement("i");
+      dot.style.backgroundColor = hex;
+      const code = document.createElement("span");
+      code.textContent = hex.toUpperCase();
+      chip.append(dot, code);
+      chip.addEventListener("click", () => {
+        navigator.clipboard?.writeText(hex.toUpperCase())
+          .then(() => showToast(`已复制色值 ${hex.toUpperCase()}`))
+          .catch(() => showToast(`色值：${hex.toUpperCase()}`));
+      });
+      readerPaletteEl.append(chip);
+    });
+    const hint = document.createElement("span");
+    hint.className = "palette-hint";
+    hint.textContent = "点击色块复制 Hex";
+    readerPaletteEl.append(hint);
+  }
+
+  function renderReaderGallery(ed) {
+    if (!readerGalleryEl) return;
+    const showArt = activeReaderTab === "secondary" && ed.artDir && Array.isArray(ed.artPlates) && ed.artPlates.length > 0;
+    readerGalleryEl.hidden = !showArt;
+    readerGalleryEl.innerHTML = "";
+    if (!showArt) return;
+    ed.artPlates.forEach((plate) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gallery-thumb";
+      const src = `${ed.artDir}${plate.file}`;
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = plate.label;
+      img.loading = "lazy";
+      const cap = document.createElement("span");
+      cap.textContent = plate.label;
+      btn.append(img, cap);
+      btn.addEventListener("click", () => openLightbox(src, `${ed.code} · ${ed.name} — ${plate.label}`));
+      readerGalleryEl.append(btn);
+    });
+  }
+
+  readerTabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-tab");
+      if (!tab || tab === activeReaderTab) return;
+      activeReaderTab = tab;
+      inspectEdition(inspectedEditionId, tab);
+    });
+  });
+
+  async function inspectEdition(id, tab = "design") {
     const ed = getEditionById(id);
     if (!ed) return;
     inspectedEditionId = ed.id;
+
+    const secondaryFile = ed.artPromptsFile || ed.layoutFile || null;
+    if (readerSecondaryTab) {
+      readerSecondaryTab.hidden = !secondaryFile;
+      readerSecondaryTab.textContent = ed.artPromptsFile ? "ART_PROMPTS · 原画" : "layout.html · 独立骨架";
+    }
+    activeReaderTab = (tab === "secondary" && secondaryFile) ? "secondary" : "design";
+    readerTabBtns.forEach((btn) => {
+      const active = btn.getAttribute("data-tab") === activeReaderTab;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+
     renderEditionList();
     syncApplyButton();
+    renderReaderPalette(ed);
+    renderReaderGallery(ed);
 
-    if (readerFileEl) readerFileEl.textContent = ed.promptFile;
-    if (readerCodeEl) readerCodeEl.textContent = "正在读取提示词原稿…";
+    const targetFile = activeReaderTab === "secondary" && secondaryFile ? secondaryFile : ed.promptFile;
+    if (readerFileEl) readerFileEl.textContent = targetFile;
+    if (readerCodeEl) readerCodeEl.textContent = "正在读取展陈原稿…";
 
-    if (promptCache.has(ed.promptFile)) {
-      if (readerCodeEl) readerCodeEl.textContent = promptCache.get(ed.promptFile);
+    if (promptCache.has(targetFile)) {
+      if (readerCodeEl) readerCodeEl.textContent = promptCache.get(targetFile);
       return;
     }
 
     try {
-      const res = await fetch(ed.promptFile, { cache: "no-store" });
+      const res = await fetch(targetFile, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
-      promptCache.set(ed.promptFile, text);
+      promptCache.set(targetFile, text);
       if (inspectedEditionId === ed.id && readerCodeEl) {
         readerCodeEl.textContent = text;
       }
     } catch (err) {
       if (readerCodeEl) {
-        readerCodeEl.textContent = `提示词文件读取失败（${err.message}）。请通过 HTTP 静态服务访问页面以加载本地 Markdown 文件。`;
+        readerCodeEl.textContent = `原稿文件读取失败（${err.message}）。请通过 HTTP 静态服务访问页面以加载本地文件。`;
       }
     }
   }
@@ -521,13 +673,13 @@
   let loadedTools = [];
   let featuredWorkIndex = 0;
 
-  const deskListEl = document.getElementById("desk-list");
-  const deskFilterEl = document.getElementById("desk-filter");
-  const appsCountEl = document.getElementById("apps-count");
-  const metricLiveCountEl = document.getElementById("metric-live-count");
-  const statusBanner = document.getElementById("status-banner");
-  const worksTabsEl = document.getElementById("works-tabs");
-  const worksStageEl = document.getElementById("works-stage");
+  let deskListEl = document.getElementById("desk-list");
+  let deskFilterEl = document.getElementById("desk-filter");
+  let appsCountEl = document.getElementById("apps-count");
+  let metricLiveCountEl = document.getElementById("metric-live-count");
+  let statusBanner = document.getElementById("status-banner");
+  let worksTabsEl = document.getElementById("works-tabs");
+  let worksStageEl = document.getElementById("works-stage");
 
   function cleanHost(url) {
     if (!url) return "未分配域名";
@@ -727,40 +879,47 @@
   const LAB_ITEMS = {
     ming: {
       name: "ming",
-      status: "早期探索中",
+      status: "概念验证 · Ver. 0.1",
       desc: "正在打磨中的独立实验方向。先验证核心体验与日常手感，成熟后再决定是否正式挂入独立子域名。",
-      meta: "Lab 01 · 概念验证与原型实验"
+      meta: "Lab 01 · 架构草图与交互手感验证中"
     },
     plush: {
       name: "AI 潮牌娃娃 · PLUSH.AI",
-      status: "原型演进中",
-      desc: "探索 AI 驱动的潮牌棉花娃娃形象展示与定制体验，将审美策划、材质质感与轻交互结合成独立数字展柜。",
-      meta: "Lab 02 · 潮玩视觉与交互实验"
+      status: "实物打样中 · Ver. 0.2",
+      desc: "探索 AI 驱动的潮牌棉花娃娃形象展示与定制体验，已推进至 Ver. 0.2 设定与实物材质打样阶段。",
+      meta: "Lab 02 · 潮玩设定图与数字展柜演进中"
     }
   };
 
-  const labNameEl = document.getElementById("lab-name");
-  const labStatusEl = document.getElementById("lab-status");
-  const labDescEl = document.getElementById("lab-desc");
-  const labMetaEl = document.getElementById("lab-meta");
-  const labPills = document.querySelectorAll(".lab-pill");
+  let activeLabKey = "ming";
+  let labNameEl = document.getElementById("lab-name");
+  let labStatusEl = document.getElementById("lab-status");
+  let labDescEl = document.getElementById("lab-desc");
+  let labMetaEl = document.getElementById("lab-meta");
+  let labPills = document.querySelectorAll(".lab-pill");
 
-  labPills.forEach((pill) => {
-    pill.addEventListener("click", () => {
-      const key = pill.getAttribute("data-lab");
-      const item = LAB_ITEMS[key];
-      if (!item) return;
-      labPills.forEach((p) => {
-        const active = p === pill;
-        p.classList.toggle("is-active", active);
-        p.setAttribute("aria-selected", active ? "true" : "false");
-      });
-      if (labNameEl) labNameEl.textContent = item.name;
-      if (labStatusEl) labStatusEl.textContent = item.status;
-      if (labDescEl) labDescEl.textContent = item.desc;
-      if (labMetaEl) labMetaEl.textContent = item.meta;
+  function renderLab(key = activeLabKey) {
+    const item = LAB_ITEMS[key];
+    if (!item) return;
+    activeLabKey = key;
+    labPills.forEach((p) => {
+      const active = p.getAttribute("data-lab") === key;
+      p.classList.toggle("is-active", active);
+      p.setAttribute("aria-selected", active ? "true" : "false");
     });
-  });
+    if (labNameEl) labNameEl.textContent = item.name;
+    if (labStatusEl) labStatusEl.textContent = item.status;
+    if (labDescEl) labDescEl.textContent = item.desc;
+    if (labMetaEl) labMetaEl.textContent = item.meta;
+  }
+
+  function bindLabPills() {
+    labPills.forEach((pill) => {
+      pill.addEventListener("click", () => renderLab(pill.getAttribute("data-lab")));
+    });
+    renderLab(activeLabKey);
+  }
+  bindLabPills();
 
   /* -------------------------------------------------------------------------
    * 6. Instant ⌘K Command Palette (0ms open, full keyboard nav)
@@ -769,7 +928,7 @@
   const cmdInput = document.getElementById("cmd-input");
   const cmdList = document.getElementById("cmd-list");
   const openCmdBtn = document.getElementById("open-cmd");
-  const closingCmdBtn = document.getElementById("closing-cmd-btn");
+  let closingCmdBtn = document.getElementById("closing-cmd-btn");
 
   let allCommands = [];
   let filteredCommands = [];
@@ -821,12 +980,25 @@
         run: () => openIdSheet()
       },
       {
+        label: "复制当前展陈直链（?edition=...）",
+        keywords: "copy share edition link theme 分享 主题 直链 复制",
+        meta: `?edition=${activeEditionId}`,
+        run: () => {
+          const u = new URL(window.location.href);
+          u.searchParams.set("edition", activeEditionId);
+          navigator.clipboard?.writeText(u.toString())
+            .then(() => showToast(`已复制当前展陈直链：?edition=${activeEditionId}`))
+            .catch(() => showToast(u.toString()));
+        }
+      },
+      {
         label: "复制门户网址",
         keywords: "copy url link 复制 链接",
-        meta: "www.wayne-apps.online",
+        meta: window.location.host || "wayne-apps.online",
         run: () => {
-          navigator.clipboard?.writeText("https://www.wayne-apps.online")
-            .then(() => showToast("已复制 https://www.wayne-apps.online"))
+          const base = `${window.location.origin}/`;
+          navigator.clipboard?.writeText(base)
+            .then(() => showToast(`已复制 ${base}`))
             .catch(() => showToast("请手动复制浏览器地址栏"));
         }
       }
@@ -936,12 +1108,17 @@
   const idBackdrop = document.getElementById("id-backdrop");
   const closeIdBtn = document.getElementById("close-id");
   const goIdLink = document.getElementById("go-id-link");
-  const closingIdLink = document.getElementById("closing-id-link");
+  let closingIdLink = document.getElementById("closing-id-link");
   const accountLink = document.getElementById("account-link");
   const accountLabel = document.getElementById("account-link-label");
   const accountDot = document.getElementById("account-dot");
   const accountLock = document.getElementById("account-lock");
-  const LOGIN_HREF = `${ID_URL}/login?next=${encodeURIComponent(location.origin + "/")}`;
+  function getLoginHref() {
+    return `${ID_URL}/login?next=${encodeURIComponent(location.origin + "/")}&edition=${encodeURIComponent(activeEditionId)}`;
+  }
+  function getIdHomeHref() {
+    return `${ID_URL}/?edition=${encodeURIComponent(activeEditionId)}`;
+  }
   const LOGOUT_HREF = `${ID_URL}/logout?post_logout_redirect_uri=${encodeURIComponent(location.origin + "/")}`;
   let currentUser = null;
 
@@ -973,18 +1150,19 @@
       if (accountLabel) accountLabel.textContent = currentUser.preferred_username;
       if (accountDot) accountDot.hidden = false;
       if (accountLock) accountLock.hidden = true;
+      const idHome = getIdHomeHref();
       if (accountLink) {
         accountLink.classList.remove("primary");
         accountLink.classList.add("is-signed-in");
-        accountLink.href = ID_URL;
+        accountLink.href = idHome;
         accountLink.title = `Wayne ID · ${currentUser.preferred_username}`;
       }
       if (goIdLink) {
-        goIdLink.href = ID_URL;
+        goIdLink.href = idHome;
         goIdLink.textContent = "进入账号中心";
       }
       if (closingIdLink) {
-        closingIdLink.href = ID_URL;
+        closingIdLink.href = idHome;
         closingIdLink.textContent = `账号中心 · ${currentUser.preferred_username}`;
       }
       const actions = document.querySelector(".id-card-actions");
@@ -997,21 +1175,22 @@
         actions.prepend(logout);
       }
     } else {
+      const loginHref = getLoginHref();
       if (accountLabel) accountLabel.textContent = "登录";
       if (accountDot) accountDot.hidden = true;
       if (accountLock) accountLock.hidden = false;
       if (accountLink) {
         accountLink.classList.add("primary");
         accountLink.classList.remove("is-signed-in");
-        accountLink.href = LOGIN_HREF;
+        accountLink.href = loginHref;
         accountLink.title = "登录 Wayne ID";
       }
       if (goIdLink) {
-        goIdLink.href = LOGIN_HREF;
+        goIdLink.href = loginHref;
         goIdLink.textContent = "登录 Wayne ID";
       }
       if (closingIdLink) {
-        closingIdLink.href = LOGIN_HREF;
+        closingIdLink.href = loginHref;
         closingIdLink.textContent = "前往 Wayne ID";
       }
       const oldLogout = document.getElementById("id-logout-link");
@@ -1028,8 +1207,14 @@
     });
   }
 
-  if (goIdLink) goIdLink.href = LOGIN_HREF;
-  if (closingIdLink) closingIdLink.href = LOGIN_HREF;
+  function syncIdLinks() {
+    const href = currentUser ? getIdHomeHref() : getLoginHref();
+    if (accountLink) accountLink.href = href;
+    if (goIdLink) goIdLink.href = href;
+    if (closingIdLink) closingIdLink.href = href;
+  }
+
+  syncIdLinks();
   fetch(`${ID_URL}/api/session`, { credentials: "include", cache: "no-store" })
     .then((res) => (res.ok ? res.json() : null))
     .then((me) => applyAccount(me && me.authenticated ? me : null))
@@ -1051,11 +1236,62 @@
     }
   });
 
+  /* Re-bind Shared Data & Interactive Slots after Multi-Skeleton Layout Swap */
+  rebindStageDOM = (preservedQuery = "") => {
+    deskEditionNote = document.getElementById("desk-edition-note");
+    deskListEl = document.getElementById("desk-list");
+    deskFilterEl = document.getElementById("desk-filter");
+    appsCountEl = document.getElementById("apps-count");
+    metricLiveCountEl = document.getElementById("metric-live-count");
+    statusBanner = document.getElementById("status-banner");
+    worksTabsEl = document.getElementById("works-tabs");
+    worksStageEl = document.getElementById("works-stage");
+    labNameEl = document.getElementById("lab-name");
+    labStatusEl = document.getElementById("lab-status");
+    labDescEl = document.getElementById("lab-desc");
+    labMetaEl = document.getElementById("lab-meta");
+    labPills = document.querySelectorAll(".lab-pill");
+    closingCmdBtn = document.getElementById("closing-cmd-btn");
+    closingIdLink = document.getElementById("closing-id-link");
+
+    const ed = getEditionById(activeEditionId);
+    if (ed && deskEditionNote) deskEditionNote.textContent = `当前展陈：${ed.code} · ${ed.name}`;
+
+    if (deskFilterEl) {
+      deskFilterEl.value = preservedQuery;
+      deskFilterEl.addEventListener("input", (e) => renderDeskRows(e.target.value));
+    }
+    if (closingCmdBtn) closingCmdBtn.addEventListener("click", openCmd);
+    ["hero-open-prompt", "closing-prompt-btn"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", openPromptsSheet);
+    });
+
+    bindLabPills();
+    applyAccount(currentUser);
+
+    if (loadedTools.length) {
+      const liveCount = loadedTools.filter((t) => t.status === "live" && t.url).length;
+      if (appsCountEl) appsCountEl.textContent = `${liveCount} Live · 2 Lab`;
+      if (metricLiveCountEl) metricLiveCountEl.textContent = String(liveCount);
+      renderDeskRows(preservedQuery);
+      renderSelectedWorks();
+    }
+  };
+
   /* Subtle Single-Stroke Scroll Drift & Parallax (no rubbery rebound, prefers-reduced-motion aware) */
   if (!reducedMotion) {
-    const artPlates = Array.from(document.querySelectorAll(".hero-art, .bay-art, .pine-art, .twilight-art, .headland-art"))
+    let artPlates = [];
+    let spotPlates = [];
+    refreshMotionPlates = () => {
+      artPlates = Array.from(document.querySelectorAll(".hero-art, .bay-art, .pine-art, .twilight-art, .headland-art"))
+        .map((el) => ({ el, currentY: 0 }));
+      spotPlates = Array.from(document.querySelectorAll(".spot-vignette"));
+      if (motionRaf === null) motionRaf = requestAnimationFrame(stepArtMotion);
+    };
+    artPlates = Array.from(document.querySelectorAll(".hero-art, .bay-art, .pine-art, .twilight-art, .headland-art"))
       .map((el) => ({ el, currentY: 0 }));
-    const spotPlates = Array.from(document.querySelectorAll(".spot-vignette"));
+    spotPlates = Array.from(document.querySelectorAll(".spot-vignette"));
 
     let lastScrollY = window.scrollY;
     let targetNudge = 0;

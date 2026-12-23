@@ -1,0 +1,133 @@
+<!-- Edition 02 Dedicated Skeleton: Kinetic Obsidian Bento Cockpit -->
+<section class="obsidian-cockpit" aria-label="黑曜石精密工作台">
+  <div class="container">
+    <!-- Compact Engineering Header Bar -->
+    <header class="cockpit-header">
+      <div class="cockpit-head-copy">
+        <p class="cockpit-eyebrow">EDITION 02 · KINETIC OBSIDIAN COCKPIT · WAYNE-APPS.ONLINE</p>
+        <h1 class="cockpit-title">独立制作，安静生长。</h1>
+        <p class="cockpit-bio">
+          面向高频启动与系统巡检的暗黑工程台。数据实时读取自 <code>tools.json</code>，统一接入 Wayne ID。
+        </p>
+      </div>
+      <div class="cockpit-head-actions">
+        <button type="button" class="btn-solid" id="closing-cmd-btn">⌘K 极速启动</button>
+        <button type="button" class="btn-ghost" id="hero-open-prompt">查看 02 Prompt</button>
+      </div>
+    </header>
+
+    <!-- Asymmetric 2-Column Bento Grid -->
+    <div class="cockpit-bento">
+      <!-- Primary Left Column: Instant Desk + Selected Works -->
+      <div class="cockpit-main-col">
+        <!-- Module A: Instant Application Desk -->
+        <div class="studio-desk cockpit-panel" aria-label="实时应用工作台">
+          <div class="desk-bar">
+            <div class="desk-bar-left">
+              <span class="desk-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="desk-path">wayne-apps.online / tools.json</span>
+            </div>
+            <div class="desk-bar-right">
+              <span class="desk-count tabular" id="apps-count">加载中…</span>
+            </div>
+          </div>
+
+          <div class="desk-search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input
+              type="search"
+              id="desk-filter"
+              class="desk-filter"
+              placeholder="筛选应用、技术栈或域名（例如：发票、健康、FastAPI）…"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <span class="desk-shortcut-hint">⌘K</span>
+          </div>
+
+          <div class="status-banner" id="status-banner" role="alert" hidden></div>
+          <div class="desk-list" id="desk-list" aria-live="polite"></div>
+
+          <div class="desk-foot">
+            <span>独立骨架：Bento Cockpit · 零构建原生渲染</span>
+            <span id="desk-edition-note">当前展陈：02 · 黑曜石工作台</span>
+          </div>
+        </div>
+
+        <!-- Module B: Selected Works Spec Grid -->
+        <section class="cockpit-panel cockpit-works-panel" id="works" aria-labelledby="works-heading">
+          <div class="cockpit-panel-head">
+            <div>
+              <p class="section-eyebrow">SELECTED WORKS</p>
+              <h2 class="cockpit-panel-title" id="works-heading">已上线独立作品</h2>
+            </div>
+            <div class="works-tabs" id="works-tabs" role="tablist" aria-label="切换产品详情"></div>
+          </div>
+          <div class="works-stage" id="works-stage"></div>
+        </section>
+      </div>
+
+      <!-- Secondary Right Column: Metrics + Lab + Identity + Principles -->
+      <aside class="cockpit-side-col" aria-label="状态与在研实验">
+        <!-- Module C: Compact Telemetry KPIs -->
+        <div class="cockpit-panel cockpit-kpi-panel" aria-label="工作室核心指标">
+          <div class="cockpit-kpi-grid">
+            <div class="cockpit-kpi">
+              <span class="cockpit-kpi-num tabular">0</span>
+              <span class="cockpit-kpi-label">框架依赖</span>
+            </div>
+            <div class="cockpit-kpi">
+              <span class="cockpit-kpi-num tabular" id="metric-live-count">2</span>
+              <span class="cockpit-kpi-label">已上线应用</span>
+            </div>
+            <div class="cockpit-kpi">
+              <span class="cockpit-kpi-num tabular">1</span>
+              <span class="cockpit-kpi-label">Wayne ID</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module D: Ongoing Explorations Switcher -->
+        <section class="cockpit-panel cockpit-lab-panel" id="lab" aria-label="在研实验项目">
+          <div class="cockpit-panel-head">
+            <span class="section-eyebrow" style="margin: 0;">ONGOING LAB</span>
+            <div class="lab-pills" role="tablist" aria-label="切换在研实验项目">
+              <button type="button" class="lab-pill is-active" data-lab="ming" role="tab" aria-selected="true">ming</button>
+              <button type="button" class="lab-pill" data-lab="plush" role="tab" aria-selected="false">AI 潮牌娃娃</button>
+            </div>
+          </div>
+          <div class="cockpit-lab-body" id="lab-card">
+            <div class="lab-card-top">
+              <h3 class="lab-name" id="lab-name">ming</h3>
+              <span class="lab-status" id="lab-status">早期探索中</span>
+            </div>
+            <p class="lab-desc" id="lab-desc">
+              正在打磨中的独立实验方向。先验证核心体验与日常手感，成熟后再决定是否正式挂入独立子域名。
+            </p>
+            <div class="lab-foot">
+              <span class="lab-meta" id="lab-meta">Lab 01 · 概念验证与原型实验</span>
+              <span class="lab-seal" aria-hidden="true"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Module E: Identity & Engineering Principles -->
+        <section class="cockpit-panel cockpit-principles-panel" id="principles" aria-label="统一身份与工程信条">
+          <p class="section-eyebrow">WAYNE ID &amp; PRINCIPLES</p>
+          <ul class="cockpit-principles-list">
+            <li><strong>独立身份，克制连接</strong> — 子应用保留各自设计语言，统一 OAuth2 + PKCE 身份收口。</li>
+            <li><strong>零构建、单仓直发</strong> — 纯原生 HTML / CSS / JS，无构建链路负担。</li>
+            <li><strong>求同存异多骨架</strong> — 共享数据槽位，不同主题可自带专属版面骨架。</li>
+          </ul>
+          <div class="cockpit-side-actions">
+            <a class="ctrl-btn primary" id="closing-id-link" href="https://id.wayne-apps.online/login">前往 Wayne ID</a>
+            <button type="button" class="ctrl-btn" id="closing-prompt-btn">切换展陈风格</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</section>

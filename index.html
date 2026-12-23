@@ -14,7 +14,7 @@
         var saved = localStorage.getItem("wayne_portal_edition");
         var ed = q || saved || "cyanotype-archive";
         var colors = {
-          "woodblock-atelier": "#E8F0F6",
+          "woodblock-atelier": "#F4F8FB",
           "kinetic-obsidian": "#090a0d",
           "cyanotype-archive": "#0E3A6E"
         };
@@ -78,7 +78,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="edition-stage">
     <!-- Section 1: Hero (Mist-Blue Washi Sky + Cinnabar Sun + Prussian-Indigo Waves + Floating Studio Desk) -->
     <section class="hero" id="hero" aria-label="工作室宣言与应用工作台">
       <div class="hero-art" aria-hidden="true"></div>
@@ -148,7 +148,7 @@
           </div>
           <img
             class="spot-vignette woodblock-only"
-            src="assets/art/01-woodblock-atelier/spot-tools.jpg"
+            src="assets/art/01-woodblock-atelier/spot-tools.webp"
             alt=""
             aria-hidden="true"
             loading="lazy"
@@ -210,7 +210,7 @@
               </div>
               <img
                 class="spot-vignette spot-vignette-sm woodblock-only"
-                src="assets/art/01-woodblock-atelier/spot-lantern.jpg"
+                src="assets/art/01-woodblock-atelier/spot-lantern.webp"
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
@@ -324,13 +324,19 @@
         <div class="prompts-reader">
           <div class="reader-head">
             <div class="reader-meta">
+              <div class="reader-tabs" id="reader-tabs" role="tablist" aria-label="切换展陈文档">
+                <button type="button" class="reader-tab is-active" data-tab="design" role="tab" aria-selected="true">DESIGN_PROMPT</button>
+                <button type="button" class="reader-tab" data-tab="secondary" id="reader-secondary-tab" role="tab" aria-selected="false">ART_PROMPTS · 原画</button>
+              </div>
               <span class="reader-file" id="reader-file">prompts/03-cyanotype-archive/DESIGN_PROMPT.md</span>
             </div>
             <div class="reader-actions">
-              <button type="button" class="ctrl-btn" id="copy-prompt-btn">复制提示词</button>
+              <button type="button" class="ctrl-btn" id="copy-prompt-btn">复制原稿</button>
               <button type="button" class="ctrl-btn primary" id="apply-edition-btn">已应用当前风格</button>
             </div>
           </div>
+          <div class="reader-palette" id="reader-palette" aria-label="点击复制主题色值"></div>
+          <div class="reader-gallery" id="reader-gallery" hidden aria-label="当前展陈原画缩略图"></div>
           <pre class="reader-code" id="reader-code">正在读取提示词原稿…</pre>
         </div>
       </div>
@@ -378,6 +384,17 @@
       </div>
       <div class="id-card-actions">
         <a class="ctrl-btn primary" id="go-id-link" href="https://id.wayne-apps.online" target="_blank" rel="noopener noreferrer">前往统一身份</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Art Plate Lightbox -->
+  <div class="lightbox-backdrop" id="art-lightbox" role="dialog" aria-modal="true" aria-label="原画高清预览">
+    <div class="lightbox-frame">
+      <img id="lightbox-img" src="" alt="">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <button type="button" class="ctrl-btn" id="close-lightbox">关闭预览</button>
       </div>
     </div>
   </div>

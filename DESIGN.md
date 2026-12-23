@@ -28,11 +28,11 @@
 
 门户通过 `prompts/manifest.json` 加载全部展陈版本，访客可在顶栏「展陈 / Prompt」抽屉或 `⌘K` 实时查阅原稿并切换皮肤（支持 `localStorage` 记忆与 `?edition=<id>` 直链）：
 
-| 编号 | Edition ID | 名称 | 视觉媒介与色板 | 资产与出图单卡目录 |
+| 编号 | Edition ID | 名称 | 视觉媒介与色板 | 骨架与资产目录 |
 | :--- | :--- | :--- | :--- | :--- |
-| `01` | `woodblock-atelier` | **和纸木刻**（默认） | 冷白和纸 · 雾蓝天色 · 普鲁士靛蓝 · 唯一朱砂日 `#D63227` | `assets/art/01-woodblock-atelier/` |
-| `02` | `kinetic-obsidian` | **黑曜石工作台**（V1 经典） | 深空黑曜石 `#090a0d` · 全域弹簧点阵 · 单色工程秩序 | 纯原生 Canvas，无外部位图 |
-| `03` | `cyanotype-archive` | **普鲁士蓝晒**（原创档案） | 深普鲁士蓝晒 `#0E3A6E` · 暖白棉纸 `#F8F6F0` · 植物与刻度反白剪影 | `assets/art/03-cyanotype-archive/` |
+| `01` | `woodblock-atelier` | **和纸木刻** | 高透光和纸 `#F4F8FB` · 墨蓝卷浪 `#12396B` · 印泥朱砂 `#C84231` | 画廊骨架 · `assets/art/01-woodblock-atelier/` |
+| `02` | `kinetic-obsidian` | **黑曜石工作台**（独立骨架） | 深空黑曜石 `#090a0d` · Bento 双栏控制台 · 全域弹簧点阵 | `prompts/02-kinetic-obsidian/layout.html` |
+| `03` | `cyanotype-archive` | **普鲁士蓝晒**（默认） | 深普鲁士蓝晒 `#0E3A6E` · 暖白棉纸 `#F8F6F0` · 植物反白剪影 | 画廊骨架 · `assets/art/03-cyanotype-archive/` |
 
 ### 管理员与访客的主题可见性权限
 - **访客与普通成员**：仅能看到并切换管理员已开放的主题列表（由 `id.wayne-apps.online/api/portal/editions` 下发，离线或本地预览时兜底读取 `prompts/manifest.json` 中的 `public` 字段）。
@@ -44,5 +44,5 @@
 
 - **独立子产品身份不可抹平**：**发票盒**始终保留暖纸账簿与朱红点缀，**日课**始终保留鼠尾草绿与暖白自然记录感。
 - **拒绝虚构内容**：不使用虚构产品截图、虚假遥测数据、虚构合作方 Logo 条或无意义英文装饰徽章。
-- **克制视觉与滚动微动效**：不使用紫蓝渐变、重度玻璃拟态与卡片套卡片；版画背景采用 `±18px` 克制滚动视差，并在 `@media (prefers-reduced-motion: reduce)` 下完全关闭。
+- **求同存异与克制动效**：各主题共享数据与功能槽位（`tools.json`、`⌘K`、`Wayne ID`），允许按视觉媒介定制独立骨架；滚动动效仅做无回弹单次轻缓沉降，自定义指针保留原生系统光标，并在 `@media (prefers-reduced-motion: reduce)` 下完全关闭。
 - **工程与合规边界**：纯原生零构建、`tools.json`（`cache: "no-store"`）、`0ms` `⌘K` 启动器、Caddy 侧屏蔽 `/id/*`、页脚永久保留 `鄂ICP备2026071446号-1`。
