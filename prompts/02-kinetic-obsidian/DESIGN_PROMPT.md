@@ -11,7 +11,7 @@ Build a zero-build, native HTML/CSS/JS personal digital studio portal for **Wayn
 Unlike the four-band vertical scroll gallery used by the art-plate editions, Edition 02 mounts a dense **asymmetric 2-column Bento Engineering Cockpit** (`1.38fr / 0.82fr`) so all live applications, telemetry, and lab controls are immediately reachable above the fold:
 1. **Compact Command Header**: Left-aligned studio status bar with inline `⌘K` launcher and Prompt drawer trigger.
 2. **Primary Left Column**: Live-filterable `tools.json` launcher desk + compact Selected Works inspector preserving **发票盒** (`crimson`) and **日课** (`jade`) independent identities.
-3. **Secondary Right Column**: 3-tile tabular telemetry strip (`0` 框架依赖 / `2` 已上线应用 / `1` Wayne ID), interactive Lab switcher (**ming**, **AI 潮牌娃娃 · PLUSH.AI**), and compact Wayne ID & engineering principles dock.
+3. **Secondary Right Column**: 3-tile tabular telemetry strip (`0` 框架依赖 / `2` 已上线应用 / `1` Wayne ID), interactive Lab switcher (**ming**, **OFF-DUTY**), and compact Wayne ID & engineering principles dock.
 
 ## Engineering Constraints
 - Native zero-build HTML/CSS/JS, shared data slots (`tools.json` with `cache: "no-store"`, `/api/session` with `credentials: "include"`), `0ms` `⌘K` launcher, and `鄂ICP备2026071446号-1` preserved in footer.

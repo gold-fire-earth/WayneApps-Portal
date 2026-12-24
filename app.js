@@ -63,6 +63,20 @@
         themeColor: "#0E3A6E",
         promptFile: "prompts/03-cyanotype-archive/DESIGN_PROMPT.md",
         palette: ["#0E3A6E", "#1E56A0", "#F8F6F0", "#FFFFFF"]
+      },
+      {
+        id: "cassette-riso",
+        code: "04",
+        name: "卡带孔版",
+        enName: "Cassette Riso",
+        badge: "独立骨架",
+        public: true,
+        medium: "暖米纸孔版印刷 · 深墨青与珊瑚红 · 复古卡带货架",
+        themeColor: "#F6F2E9",
+        promptFile: "prompts/04-cassette-riso/DESIGN_PROMPT.md",
+        artPromptsFile: "assets/art/04-cassette-riso/ART_PROMPTS.md",
+        layoutFile: "prompts/04-cassette-riso/layout.html",
+        palette: ["#F6F2E9", "#1B3B48", "#D9A441", "#F0544F"]
       }
     ]
   };
@@ -600,6 +614,15 @@
             ctx.beginPath();
             ctx.arc(gx + dx, gy + dy, size, 0, Math.PI * 2);
             ctx.fill();
+          } else if (activeEditionId === "cassette-riso") {
+            const alpha = Math.min(0.42, 0.08 + energy * 0.28);
+            const size = 1.0 + energy * 1.2;
+            ctx.fillStyle = energy > 0.18
+              ? `rgba(240, 84, 79, ${alpha.toFixed(3)})`
+              : `rgba(27, 59, 72, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(gx + dx, gy + dy, size, 0, Math.PI * 2);
+            ctx.fill();
           } else {
             const alpha = Math.min(0.36, 0.075 + energy * 0.24);
             const size = 0.9 + energy * 1.1;
@@ -864,6 +887,7 @@
 
       renderDeskRows(deskFilterEl?.value || "");
       renderSelectedWorks();
+      renderRisoConsole();
       buildCommandItems();
     } catch (err) {
       if (statusBanner) {
@@ -874,7 +898,7 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 5. Ongoing Explorations Interactive Switcher (ming & AI 潮牌娃娃)
+   * 5. Ongoing Explorations Interactive Switcher (ming & OFF-DUTY)
    * ------------------------------------------------------------------------- */
   const LAB_ITEMS = {
     ming: {
@@ -884,10 +908,10 @@
       meta: "Lab 01 · 架构草图与交互手感验证中"
     },
     plush: {
-      name: "AI 潮牌娃娃 · PLUSH.AI",
-      status: "实物打样中 · Ver. 0.2",
-      desc: "探索 AI 驱动的潮牌棉花娃娃形象展示与定制体验，已推进至 Ver. 0.2 设定与实物材质打样阶段。",
-      meta: "Lab 02 · 潮玩设定图与数字展柜演进中"
+      name: "OFF-DUTY",
+      status: "即将上线 · Ver. 0.2",
+      desc: "AI 驱动的潮牌棉花娃娃形象展示与零门槛纯玩互动体验，已完成 Ver. 0.2 设定与材质打样，即将正式上线。",
+      meta: "Lab 02 · 即将上线，纯玩数字展柜筹备中"
     }
   };
 
@@ -1277,7 +1301,249 @@
       renderDeskRows(preservedQuery);
       renderSelectedWorks();
     }
+    renderRisoConsole();
   };
+
+  /* -------------------------------------------------------------------------
+   * 7.5 Edition 04 Interactive Cassette Console (Click / Drag-Drop / Eject)
+   * ------------------------------------------------------------------------- */
+  let insertedCartId = null;
+  let audioCtx = null;
+
+  function playCartSound(type = "insert") {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (type === "insert") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.085);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.08);
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      }
+    } catch (e) {}
+  }
+
+  function getRisoCartridges() {
+    const liveCarts = loadedTools.map((t, i) => ({
+      id: `tool-${t.id || i}`,
+      code: `CART-${String(i + 1).padStart(2, "0")}`,
+      name: t.name,
+      enName: t.enName || "",
+      desc: t.desc || "",
+      highlights: t.highlights || "",
+      host: cleanHost(t.url),
+      url: t.status === "live" && t.url ? t.url : "",
+      badge: t.status === "live" ? "LIVE" : "SOON",
+      stack: t.stack || [],
+      tone: t.accent === "jade" ? "jade" : (t.accent === "crimson" ? "coral" : "ochre")
+    }));
+    const labCarts = [
+      {
+        id: "lab-ming",
+        code: `LAB-${String(liveCarts.length + 1).padStart(2, "0")}`,
+        name: LAB_ITEMS.ming.name,
+        enName: "Curiosity Prototype",
+        desc: LAB_ITEMS.ming.desc,
+        highlights: LAB_ITEMS.ming.meta,
+        host: "零信息好奇心实验",
+        url: "",
+        badge: LAB_ITEMS.ming.status,
+        stack: ["美学交互", "零登录构想"],
+        tone: "indigo"
+      },
+      {
+        id: "lab-plush",
+        code: `LAB-${String(liveCarts.length + 2).padStart(2, "0")}`,
+        name: LAB_ITEMS.plush.name,
+        enName: "Designer Cotton Doll",
+        desc: LAB_ITEMS.plush.desc,
+        highlights: LAB_ITEMS.plush.meta,
+        host: "即将上线 · 纯玩零门槛",
+        url: "",
+        badge: LAB_ITEMS.plush.status,
+        stack: ["OFF-DUTY", "即将上线"],
+        tone: "ochre"
+      }
+    ];
+    return [...liveCarts, ...labCarts];
+  }
+
+  function renderRisoConsole() {
+    const rackEl = document.getElementById("riso-rack");
+    const slotEl = document.getElementById("riso-slot");
+    if (!rackEl || !slotEl) return;
+
+    const carts = getRisoCartridges();
+    const ledEl = document.getElementById("riso-led");
+    const stateEl = document.getElementById("riso-slot-state");
+    const insertedEl = document.getElementById("riso-inserted-cart");
+    const insertedCodeEl = document.getElementById("riso-inserted-code");
+    const insertedTitleEl = document.getElementById("riso-inserted-title");
+    const ejectBtn = document.getElementById("riso-eject-btn");
+    const randomBtn = document.getElementById("riso-random-btn");
+    const crtIdle = document.getElementById("riso-crt-idle");
+    const crtLoaded = document.getElementById("riso-crt-loaded");
+    const crtHost = document.getElementById("riso-crt-host");
+    const crtBadge = document.getElementById("riso-crt-badge");
+    const crtTitle = document.getElementById("riso-crt-title");
+    const crtEn = document.getElementById("riso-crt-en");
+    const crtDesc = document.getElementById("riso-crt-desc");
+    const crtHighlights = document.getElementById("riso-crt-highlights");
+    const crtStack = document.getElementById("riso-crt-stack");
+    const launchBtn = document.getElementById("riso-launch-btn");
+    const labBadge = document.getElementById("riso-lab-badge");
+
+    function syncConsoleView() {
+      const activeCart = carts.find((c) => c.id === insertedCartId) || null;
+      rackEl.querySelectorAll(".riso-cart").forEach((btn) => {
+        const isLoaded = btn.dataset.cartId === insertedCartId;
+        btn.classList.toggle("is-loaded", isLoaded);
+        btn.setAttribute("aria-pressed", isLoaded ? "true" : "false");
+      });
+
+      if (activeCart) {
+        slotEl.classList.add("is-loaded");
+        if (ledEl) ledEl.classList.add("is-on");
+        if (stateEl) stateEl.textContent = `LOADED · ${activeCart.code}`;
+        if (insertedEl) {
+          insertedEl.hidden = false;
+          insertedEl.dataset.tone = activeCart.tone;
+          insertedEl.classList.remove("is-inserting");
+          void insertedEl.offsetWidth;
+          insertedEl.classList.add("is-inserting");
+        }
+        if (insertedCodeEl) insertedCodeEl.textContent = activeCart.code;
+        if (insertedTitleEl) insertedTitleEl.textContent = activeCart.name;
+        if (ejectBtn) ejectBtn.disabled = false;
+        if (crtIdle) crtIdle.hidden = true;
+        if (crtLoaded) crtLoaded.hidden = false;
+        if (crtHost) crtHost.textContent = activeCart.host;
+        if (crtBadge) crtBadge.textContent = activeCart.badge;
+        if (crtTitle) crtTitle.textContent = activeCart.name;
+        if (crtEn) crtEn.textContent = activeCart.enName;
+        if (crtDesc) crtDesc.textContent = activeCart.desc;
+        if (crtHighlights) crtHighlights.textContent = activeCart.highlights;
+        if (crtStack) {
+          crtStack.innerHTML = "";
+          activeCart.stack.forEach((s) => {
+            const sp = document.createElement("span");
+            sp.textContent = s;
+            crtStack.append(sp);
+          });
+        }
+        if (activeCart.url) {
+          if (launchBtn) {
+            launchBtn.hidden = false;
+            launchBtn.href = activeCart.url;
+          }
+          if (labBadge) labBadge.hidden = true;
+        } else {
+          if (launchBtn) launchBtn.hidden = true;
+          if (labBadge) labBadge.hidden = false;
+        }
+      } else {
+        slotEl.classList.remove("is-loaded");
+        if (ledEl) ledEl.classList.remove("is-on");
+        if (stateEl) stateEl.textContent = "STANDBY · 等待插卡";
+        if (insertedEl) insertedEl.hidden = true;
+        if (ejectBtn) ejectBtn.disabled = true;
+        if (crtIdle) crtIdle.hidden = false;
+        if (crtLoaded) crtLoaded.hidden = true;
+        if (launchBtn) launchBtn.hidden = true;
+        if (labBadge) labBadge.hidden = true;
+      }
+    }
+
+    function insertCart(id) {
+      if (insertedCartId === id) {
+        ejectCart();
+        return;
+      }
+      insertedCartId = id;
+      playCartSound("insert");
+      syncConsoleView();
+    }
+
+    function ejectCart() {
+      if (!insertedCartId) return;
+      insertedCartId = null;
+      playCartSound("eject");
+      syncConsoleView();
+    }
+
+    rackEl.innerHTML = "";
+    carts.forEach((cart) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "riso-cart";
+      btn.dataset.cartId = cart.id;
+      btn.dataset.tone = cart.tone;
+      btn.draggable = true;
+      btn.setAttribute("role", "listitem");
+      btn.innerHTML = `
+        <span class="riso-cart-top" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="riso-cart-body">
+          <span class="riso-cart-head">
+            <span class="riso-cart-code">${cart.code}</span>
+            <span class="riso-cart-pill">${cart.url ? "LIVE" : "LAB"}</span>
+          </span>
+          <strong class="riso-cart-name">${cart.name}</strong>
+          <span class="riso-cart-en">${cart.enName}</span>
+        </span>
+      `;
+      btn.addEventListener("click", () => insertCart(cart.id));
+      btn.addEventListener("dragstart", (e) => {
+        e.dataTransfer?.setData("text/plain", cart.id);
+        btn.classList.add("is-dragging");
+      });
+      btn.addEventListener("dragend", () => btn.classList.remove("is-dragging"));
+      rackEl.append(btn);
+    });
+
+    if (!slotEl.dataset.bound) {
+      slotEl.dataset.bound = "1";
+      slotEl.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        slotEl.classList.add("is-dragover");
+      });
+      slotEl.addEventListener("dragleave", () => slotEl.classList.remove("is-dragover"));
+      slotEl.addEventListener("drop", (e) => {
+        e.preventDefault();
+        slotEl.classList.remove("is-dragover");
+        const id = e.dataTransfer?.getData("text/plain");
+        if (id) insertCart(id);
+      });
+    }
+
+    if (ejectBtn) ejectBtn.onclick = ejectCart;
+    if (randomBtn) {
+      randomBtn.onclick = () => {
+        const pool = carts.filter((c) => c.id !== insertedCartId);
+        const pick = pool[Math.floor(Math.random() * pool.length)] || carts[0];
+        if (pick) insertCart(pick.id);
+      };
+    }
+
+    syncConsoleView();
+  }
 
   /* Subtle Single-Stroke Scroll Drift & Parallax (no rubbery rebound, prefers-reduced-motion aware) */
   if (!reducedMotion) {

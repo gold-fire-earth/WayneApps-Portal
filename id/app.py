@@ -627,7 +627,7 @@ class App:
     var q=p.get("edition");
     var s=localStorage.getItem("wayne_id_edition");
     var ed=q||s||"cyanotype-archive";
-    var colors={{"cyanotype-archive":"#0E3A6E","woodblock-atelier":"#F4F8FB","kinetic-obsidian":"#090a0d"}};
+    var colors={{"cyanotype-archive":"#0E3A6E","woodblock-atelier":"#F4F8FB","kinetic-obsidian":"#090a0d","cassette-riso":"#F6F2E9"}};
     if(!colors[ed]) ed="cyanotype-archive";
     if(q&&colors[q]) localStorage.setItem("wayne_id_edition",q);
     document.documentElement.setAttribute("data-edition",ed);
@@ -680,6 +680,20 @@ class App:
   --dot:#34d399;--err:#f5a39a;--err-bg:rgba(224,90,77,.12);--err-bd:rgba(224,90,77,.28);
   --shadow:0 28px 70px -18px rgba(0,0,0,.72);
   --paper-grain:0;
+  --head-font:var(--sans);
+}}
+[data-edition="cassette-riso"]{{
+  color-scheme:light;
+  --bg:#f6f2e9;
+  --bg-pattern:radial-gradient(rgba(27,59,72,.14) 1px,transparent 1px);
+  --bg-size:24px 24px;
+  --card:#fbf8f1;--surface-el:#eee8da;--input-bg:#ffffff;--meta-bg:#f6f2e9;
+  --border:rgba(27,59,72,.28);--border-strong:#1b3b48;
+  --ink:#1b3b48;--ink-2:#3f5c68;--ink-3:#68808a;
+  --btn-bg:#f0544f;--btn-ink:#fbf8f1;--btn-hover:#d9443f;--btn-sec-hover:#e5decb;
+  --dot:#f0544f;--err:#b91c1c;--err-bg:rgba(240,84,79,.1);--err-bd:rgba(240,84,79,.36);
+  --shadow:6px 6px 0 rgba(27,59,72,.9);
+  --paper-grain:0.036;
   --head-font:var(--sans);
 }}
 *,*::before,*::after{{box-sizing:border-box}}
@@ -783,10 +797,10 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
   .admin-form{{grid-template-columns:1fr}}
 }}
 @media(prefers-reduced-motion:reduce){{*,*::before,*::after{{transition:none!important}}}}
-</style></head><body><main class="wrap"><div class="top-row"><div class="brand"><span class="dot"></span><span>wayne-apps.online · {html.escape(brand_suffix)}</span></div><div class="theme-dots" aria-label="切换登录页主题"><button type="button" class="theme-dot" data-ed="cyanotype-archive" style="background:#0E3A6E" title="03 普鲁士蓝晒"></button><button type="button" class="theme-dot" data-ed="woodblock-atelier" style="background:#C84231" title="01 和纸木刻"></button><button type="button" class="theme-dot" data-ed="kinetic-obsidian" style="background:#090a0d" title="02 黑曜石工作台"></button></div></div>{body}</main>
+</style></head><body><main class="wrap"><div class="top-row"><div class="brand"><span class="dot"></span><span>wayne-apps.online · {html.escape(brand_suffix)}</span></div><div class="theme-dots" aria-label="切换登录页主题"><button type="button" class="theme-dot" data-ed="cyanotype-archive" style="background:#0E3A6E" title="03 普鲁士蓝晒"></button><button type="button" class="theme-dot" data-ed="woodblock-atelier" style="background:#C84231" title="01 和纸木刻"></button><button type="button" class="theme-dot" data-ed="kinetic-obsidian" style="background:#090a0d" title="02 黑曜石工作台"></button><button type="button" class="theme-dot" data-ed="cassette-riso" style="background:#F0544F" title="04 卡带孔版游乐场"></button></div></div>{body}</main>
 <script>
 (function(){{
-  var colors={{"cyanotype-archive":"#0E3A6E","woodblock-atelier":"#F4F8FB","kinetic-obsidian":"#090a0d"}};
+  var colors={{"cyanotype-archive":"#0E3A6E","woodblock-atelier":"#F4F8FB","kinetic-obsidian":"#090a0d","cassette-riso":"#F6F2E9"}};
   var dots=document.querySelectorAll(".theme-dot");
   function setEd(ed){{
     if(!colors[ed]) return;

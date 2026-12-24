@@ -16,7 +16,8 @@
         var colors = {
           "woodblock-atelier": "#F4F8FB",
           "kinetic-obsidian": "#090a0d",
-          "cyanotype-archive": "#0E3A6E"
+          "cyanotype-archive": "#0E3A6E",
+          "cassette-riso": "#F6F2E9"
         };
         if (colors[ed]) {
           document.documentElement.setAttribute("data-edition", ed);
@@ -43,7 +44,6 @@
       <nav class="topbar-nav" aria-label="页面导航">
         <a href="#works">作品</a>
         <a href="#lab">实验室</a>
-        <a href="#principles">理念</a>
       </nav>
 
       <div class="topbar-actions" role="group" aria-label="快捷操作">
@@ -91,7 +91,6 @@
           </p>
           <div class="hero-ctas">
             <a class="btn-solid" href="#works">浏览已上线作品</a>
-            <button type="button" class="btn-ghost" id="hero-open-prompt">查看当前 Prompt</button>
           </div>
         </div>
 
@@ -181,7 +180,7 @@
                 <span class="pine-kicker">ONGOING EXPLORATIONS · LAB</span>
                 <div class="lab-pills" role="tablist" aria-label="切换在研实验项目">
                   <button type="button" class="lab-pill is-active" data-lab="ming" role="tab" aria-selected="true">ming</button>
-                  <button type="button" class="lab-pill" data-lab="plush" role="tab" aria-selected="false">AI 潮牌娃娃</button>
+                  <button type="button" class="lab-pill" data-lab="plush" role="tab" aria-selected="false">OFF-DUTY</button>
                 </div>
               </div>
 
@@ -265,8 +264,6 @@
         </p>
         <div class="twilight-actions">
           <a class="btn-twilight-primary" id="closing-id-link" href="https://id.wayne-apps.online/login">前往 Wayne ID</a>
-          <button type="button" class="btn-twilight-ghost" id="closing-cmd-btn">打开 ⌘K 启动器</button>
-          <button type="button" class="btn-twilight-ghost" id="closing-prompt-btn">切换提示词展陈</button>
         </div>
       </div>
     </section>
@@ -288,7 +285,6 @@
       <div class="footer-group">
         <a href="https://github.com/gold-fire-earth/WayneApps-Portal" target="_blank" rel="noopener noreferrer">GitHub Source</a>
         <a href="https://id.wayne-apps.online" target="_blank" rel="noopener noreferrer">Wayne ID</a>
-        <button type="button" class="footer-link-btn" id="footer-open-prompts">Prompt 展陈库</button>
       </div>
     </div>
   </footer>

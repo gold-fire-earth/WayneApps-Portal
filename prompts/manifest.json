@@ -75,6 +75,32 @@
         "#F8F6F0",
         "#FFFFFF"
       ]
+    },
+    {
+      "id": "cassette-riso",
+      "code": "04",
+      "name": "卡带孔版",
+      "enName": "Cassette Riso",
+      "badge": "独立骨架",
+      "public": true,
+      "medium": "暖米纸孔版印刷 · 深墨青与珊瑚红 · 复古卡带货架",
+      "themeColor": "#F6F2E9",
+      "summary": "以 1980s 日式三色孔版印刷与模块化卡带机房为隐喻，容器与内容彻底解耦，新增 App 仅需往 tools.json 插一盘新卡带。",
+      "promptFile": "prompts/04-cassette-riso/DESIGN_PROMPT.md",
+      "artPromptsFile": "assets/art/04-cassette-riso/ART_PROMPTS.md",
+      "layoutFile": "prompts/04-cassette-riso/layout.html",
+      "artDir": "assets/art/04-cassette-riso/",
+      "artPlates": [
+        { "file": "hero-cartridge-shelf.webp", "label": "首屏 · 16:9 复古卡带架与 CRT" },
+        { "file": "spot-cartridge-slot.webp", "label": "局部 · 1:1 悬空卡带插槽" },
+        { "file": "footer-tape-ribbon.webp", "label": "尾屏 · 21:9 磁带丝带与拨动开关" }
+      ],
+      "palette": [
+        "#F6F2E9",
+        "#1B3B48",
+        "#D9A441",
+        "#F0544F"
+      ]
     }
   ]
 }

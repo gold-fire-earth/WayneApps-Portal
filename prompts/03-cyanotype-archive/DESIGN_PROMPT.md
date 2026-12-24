@@ -14,7 +14,7 @@ Build a zero-build, native HTML/CSS/JS personal digital studio portal for **Wayn
 ## Four-Section Structure & Real Content
 1. **Top Nav & Hero**: Deep Prussian-blue hero with crisp pure-white headline (`独立制作，安静生长。`), subtle white-ink Kinetic Canvas dots, and a warm cotton-paper floating `tools.json` studio desk straddling the cyanotype frame.
 2. **Selected Works**: Hand-coated deckle-edge cyanotype frame showcasing live apps from `tools.json` while preserving independent product identities (**发票盒** warm paper + crimson; **日课** sage green + warm white).
-3. **Ongoing Explorations & Principles**: Cyanotype botanical specimen frame presenting **ming** and **AI 潮牌娃娃 · PLUSH.AI**, paired with studio principles on warm cotton paper and frameless editorial metrics (`0` / `2` / `1`).
+3. **Ongoing Explorations & Principles**: Cyanotype botanical specimen frame presenting **ming** and **OFF-DUTY**, paired with studio principles on warm cotton paper and frameless editorial metrics (`0` / `2` / `1`).
 4. **Twilight Closing CTA & Borderless Cotton-Paper Footer**: Midnight cyanotype meridian band for `Wayne ID` (`id.wayne-apps.online`) & `⌘K`, followed by a calm borderless `#F8F6F0` footer with GitHub source and `鄂ICP备2026071446号-1`.
 
 ## Engineering & Verification Constraints

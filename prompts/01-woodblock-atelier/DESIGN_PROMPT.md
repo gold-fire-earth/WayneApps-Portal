@@ -17,7 +17,7 @@ Build a zero-build, native HTML/CSS/JS personal digital studio portal for **Wayn
 2. **Selected Works (Gallery White Wall + `spot-tools.jpg`)**: Interactive switcher showcasing live apps from `tools.json`, preserving independent product identities without fake screenshots:
    - **发票盒** (`//fapiaohe.wayne-apps.online`): warm paper ledger surface + crimson accent.
    - **日课** (`//health.wayne-apps.online`): sage green + warm white natural log aesthetic.
-3. **Ongoing Explorations & Principles (`lab-pine.jpg` + `spot-lantern.jpg`)**: Interactive lab card presenting **ming** and **AI 潮牌娃娃 · PLUSH.AI**, paired with studio principles, the `spot-lantern.jpg` vignette (`mix-blend-mode: multiply`), and three frameless large serif metrics: `0` (外部框架依赖), `2` (已上线独立应用), `1` (统一 Wayne ID).
+3. **Ongoing Explorations & Principles (`lab-pine.jpg` + `spot-lantern.jpg`)**: Interactive lab card presenting **ming** and **OFF-DUTY**, paired with studio principles, the `spot-lantern.jpg` vignette (`mix-blend-mode: multiply`), and three frameless large serif metrics: `0` (外部框架依赖), `2` (已上线独立应用), `1` (统一 Wayne ID).
 4. **Twilight Closing CTA + Twin-Pine Headland Finale + Borderless White Footer**: `Wayne ID` (`id.wayne-apps.online`) & `⌘K` over `twilight-moon.jpg`, followed by the wide `21:9` `footer-headland.jpg` architectural finale and borderless `#FFFFFF` footer with GitHub source and `鄂ICP备2026071446号-1`.
 
 ## Engineering & Verification Constraints

@@ -1,0 +1,150 @@
+<!-- Edition 04 Dedicated Skeleton: Interactive Cassette Riso Console -->
+<section class="riso-hero" aria-label="卡带孔版游乐场首屏">
+  <div class="riso-hero-art hero-art" aria-hidden="true"></div>
+  <div class="container riso-hero-inner">
+    <div class="riso-hero-copy">
+      <div class="riso-stamp-row">
+        <span class="riso-stamp is-coral">EDITION 04 · 孔版游乐场</span>
+        <span class="riso-stamp">插卡即玩 · 无限扩展</span>
+      </div>
+      <h1 class="riso-title">挑一盘卡带，<br>插进主机看看。</h1>
+      <p class="riso-bio">
+        每一款作品都是一盘可热插拔的复古卡带。不用急着跳转——随手点一盘或拖进读卡槽，听一声轻响，在暖琥珀屏上慢慢翻阅，想玩再按启动键。
+      </p>
+      <div class="riso-hero-actions">
+        <a class="riso-btn is-coral" href="#works">去挑卡带 ↓</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Unified Interactive Cartridge Console (Replaces redundant list + cards) -->
+<section class="riso-arcade" id="works" aria-label="交互式卡带读卡主机">
+  <div class="container">
+    <div class="riso-arcade-head">
+      <div>
+        <p class="riso-eyebrow">CARTRIDGE RACK · 点击或拖拽插入主机</p>
+        <h2 class="riso-h2">全部作品与在研卡带</h2>
+      </div>
+      <div class="riso-rack-meta">
+        <span class="riso-count tabular" id="apps-count">加载中…</span>
+        <span class="riso-hint-pill">支持点选 / 拖入卡槽</span>
+      </div>
+    </div>
+
+    <div class="status-banner" id="status-banner" role="alert" hidden></div>
+
+    <!-- Step 1: Tactile Modular Cartridge Shelf (dynamically generated from tools.json + Lab) -->
+    <div class="riso-rack" id="riso-rack" role="list" aria-label="可选卡带货架"></div>
+
+    <!-- Step 2: Physical Cartridge Reader + Warm Amber CRT Monitor -->
+    <div class="riso-console" id="riso-console">
+      <!-- Left: Tactile Cartridge Slot -->
+      <div class="riso-slot-bay" id="riso-slot" aria-label="卡带读卡槽">
+        <div class="riso-slot-top">
+          <span class="riso-led" id="riso-led" aria-hidden="true"></span>
+          <span class="riso-slot-state" id="riso-slot-state">STANDBY · 等待插卡</span>
+        </div>
+
+        <div class="riso-slot-stage">
+          <div class="riso-inserted-cart" id="riso-inserted-cart" hidden>
+            <div class="riso-cart-ribs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="riso-cart-face">
+              <span class="riso-cart-code" id="riso-inserted-code">CART-01</span>
+              <strong class="riso-cart-title" id="riso-inserted-title">发票盒</strong>
+            </div>
+          </div>
+          <div class="riso-slot-mouth" aria-hidden="true">
+            <div class="riso-slot-slit"></div>
+            <span class="riso-slot-lip">PUSH TO LOAD</span>
+          </div>
+        </div>
+
+        <div class="riso-slot-controls">
+          <button type="button" class="riso-key" id="riso-eject-btn" disabled>⏏ 弹出卡带</button>
+          <button type="button" class="riso-key" id="riso-random-btn">🎲 随机抽一盘</button>
+        </div>
+      </div>
+
+      <!-- Right: Warm Amber CRT Monitor -->
+      <div class="riso-crt-shell" aria-live="polite">
+        <div class="riso-crt-bezel">
+          <div class="riso-crt-screen" id="riso-crt-screen">
+            <div class="riso-crt-idle" id="riso-crt-idle">
+              <div class="riso-crt-wave" aria-hidden="true"></div>
+              <p class="riso-crt-prompt">NO CARTRIDGE LOADED</p>
+              <p class="riso-crt-sub">点选上方任意一盘卡带，或直接拖进左侧卡槽，屏幕就会亮起读取。</p>
+            </div>
+
+            <div class="riso-crt-loaded" id="riso-crt-loaded" hidden>
+              <div class="riso-crt-meta">
+                <span id="riso-crt-host">fapiaohe.wayne-apps.online</span>
+                <span id="riso-crt-badge">LIVE</span>
+              </div>
+              <div class="riso-crt-title-row">
+                <h3 class="riso-crt-title" id="riso-crt-title">发票盒</h3>
+                <span class="riso-crt-en" id="riso-crt-en">Invoice Ledger</span>
+              </div>
+              <p class="riso-crt-desc" id="riso-crt-desc"></p>
+              <p class="riso-crt-highlights" id="riso-crt-highlights"></p>
+              <div class="riso-crt-stack" id="riso-crt-stack"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="riso-crt-foot">
+          <span class="riso-crt-note" id="desk-edition-note">当前展陈：04 · 卡带孔版</span>
+          <a class="riso-btn is-coral" id="riso-launch-btn" href="#" hidden>▶ 启动卡带 ↗</a>
+          <span class="riso-tag-zero" id="riso-lab-badge" hidden>在研实验 · 敬请期待</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Distinct Lab / Studio Bench Section (No duplicate apps, pure craft philosophy + spot vignette) -->
+<section class="riso-bench" id="lab" aria-label="工作室手记与运行参数">
+  <div class="container">
+    <div class="riso-bench-card">
+      <div class="riso-bench-spot">
+        <img
+          class="spot-vignette riso-spot-img"
+          src="assets/art/04-cassette-riso/spot-cartridge-slot.webp"
+          alt="孔版印刷复古卡带插槽插画"
+          width="240"
+          height="240"
+          loading="lazy"
+        >
+      </div>
+      <div class="riso-bench-copy">
+        <p class="riso-eyebrow">STUDIO BENCH · 工作室手记</p>
+        <h2 class="riso-h2">好玩的放玄关，好用的留书房。</h2>
+        <p class="riso-bench-desc">
+          门户只做安静的卡带架，不强行推销任何功能。效率工具保留各自的独立气质，未来新做的纯玩实验（如 ming 与 OFF-DUTY）只需要在 <code>tools.json</code> 里添一行，就会自动多出一盘新卡带。
+        </p>
+        <div class="riso-kpi-row">
+          <div class="riso-kpi">
+            <span class="riso-kpi-num tabular">0</span>
+            <span class="riso-kpi-label">框架依赖</span>
+          </div>
+          <div class="riso-kpi">
+            <span class="riso-kpi-num tabular" id="metric-live-count">2</span>
+            <span class="riso-kpi-label">已上线卡带</span>
+          </div>
+          <div class="riso-kpi">
+            <span class="riso-kpi-num tabular">2</span>
+            <span class="riso-kpi-label">在研实验</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Clean Visual Sign-Off with 21:9 Tape Ribbon (Zero repetitive CTA buttons) -->
+<section class="riso-closing" aria-label="底部磁带落款">
+  <div class="riso-closing-art twilight-art" aria-hidden="true"></div>
+  <div class="container riso-closing-inner">
+    <p class="riso-closing-sign">WAYNE STUDIO · 独立制作，安静生长。</p>
+  </div>
+</section>
