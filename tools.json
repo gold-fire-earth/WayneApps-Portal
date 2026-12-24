@@ -13,6 +13,8 @@
       "sso": "已接入统一身份",
       "stack": ["FastAPI", "SQLite WAL", "Vue 3"],
       "highlights": "三级解析流水线 · 三时间口径统计 · AES 加密原件包导出",
+      "slogan": "票据吞噬机 · 拖进 PDF/截图自动归档核对",
+      "cover": "assets/art/04-cassette-riso/cart-fapiaohe.webp",
       "order": 10
     },
     {
@@ -27,6 +29,8 @@
       "sso": "已接入统一身份",
       "stack": ["React 18", "Dexie PWA", "Handwritten SVG"],
       "highlights": "离线优先 · Mifflin-St Jeor 预算 · 跨页七天趋势",
+      "slogan": "元气补给站 · 饮食运动与蛋白缺口一页记",
+      "cover": "assets/art/04-cassette-riso/cart-rike.webp",
       "order": 20
     }
   ]

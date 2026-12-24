@@ -42,16 +42,22 @@
       <!-- Left: Tactile Cartridge Slot -->
       <div class="riso-slot-bay" id="riso-slot" aria-label="卡带读卡槽">
         <div class="riso-slot-top">
-          <span class="riso-led" id="riso-led" aria-hidden="true"></span>
-          <span class="riso-slot-state" id="riso-slot-state">STANDBY · 等待插卡</span>
+          <div class="riso-slot-status-wrap">
+            <span class="riso-led" id="riso-led" aria-hidden="true"></span>
+            <span class="riso-slot-state" id="riso-slot-state">STANDBY · 等待插卡</span>
+          </div>
+          <button type="button" class="riso-audio-btn" id="riso-audio-btn" aria-pressed="false" title="切换红白机 8-bit BGM 或磁带白噪音">♪ 静音</button>
         </div>
 
         <div class="riso-slot-stage">
           <div class="riso-inserted-cart" id="riso-inserted-cart" hidden>
             <div class="riso-cart-ribs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             <div class="riso-cart-face">
-              <span class="riso-cart-code" id="riso-inserted-code">CART-01</span>
-              <strong class="riso-cart-title" id="riso-inserted-title">发票盒</strong>
+              <img class="riso-inserted-thumb" id="riso-inserted-thumb" src="" alt="" width="44" height="33">
+              <div class="riso-inserted-text">
+                <span class="riso-cart-code" id="riso-inserted-code">CART-01</span>
+                <strong class="riso-cart-title" id="riso-inserted-title">发票盒</strong>
+              </div>
             </div>
           </div>
           <div class="riso-slot-mouth" aria-hidden="true">
@@ -70,10 +76,11 @@
       <div class="riso-crt-shell" aria-live="polite">
         <div class="riso-crt-bezel">
           <div class="riso-crt-screen" id="riso-crt-screen">
+            <div class="riso-crt-flash" aria-hidden="true"></div>
             <div class="riso-crt-idle" id="riso-crt-idle">
               <div class="riso-crt-wave" aria-hidden="true"></div>
-              <p class="riso-crt-prompt">NO CARTRIDGE LOADED</p>
-              <p class="riso-crt-sub">点选上方任意一盘卡带，或直接拖进左侧卡槽，屏幕就会亮起读取。</p>
+              <p class="riso-crt-prompt">INSERT CARTRIDGE</p>
+              <p class="riso-crt-sub">点选或拖入上方任意卡带，屏幕立刻通电显影。</p>
             </div>
 
             <div class="riso-crt-loaded" id="riso-crt-loaded" hidden>
@@ -81,13 +88,19 @@
                 <span id="riso-crt-host">fapiaohe.wayne-apps.online</span>
                 <span id="riso-crt-badge">LIVE</span>
               </div>
-              <div class="riso-crt-title-row">
-                <h3 class="riso-crt-title" id="riso-crt-title">发票盒</h3>
-                <span class="riso-crt-en" id="riso-crt-en">Invoice Ledger</span>
+              <div class="riso-crt-grid">
+                <div class="riso-crt-art-frame">
+                  <img class="riso-crt-cover" id="riso-crt-cover" src="" alt="" width="240" height="180">
+                </div>
+                <div class="riso-crt-info">
+                  <div class="riso-crt-title-row">
+                    <h3 class="riso-crt-title" id="riso-crt-title">发票盒</h3>
+                    <span class="riso-crt-en" id="riso-crt-en">Invoice Ledger</span>
+                  </div>
+                  <p class="riso-crt-slogan" id="riso-crt-slogan"></p>
+                  <div class="riso-crt-stack" id="riso-crt-stack"></div>
+                </div>
               </div>
-              <p class="riso-crt-desc" id="riso-crt-desc"></p>
-              <p class="riso-crt-highlights" id="riso-crt-highlights"></p>
-              <div class="riso-crt-stack" id="riso-crt-stack"></div>
             </div>
           </div>
         </div>
@@ -95,7 +108,7 @@
         <div class="riso-crt-foot">
           <span class="riso-crt-note" id="desk-edition-note">当前展陈：04 · 卡带孔版</span>
           <a class="riso-btn is-coral" id="riso-launch-btn" href="#" hidden>▶ 启动卡带 ↗</a>
-          <span class="riso-tag-zero" id="riso-lab-badge" hidden>在研实验 · 敬请期待</span>
+          <span class="riso-tag-zero" id="riso-lab-badge" hidden>神秘卡带 · 敬请期待</span>
         </div>
       </div>
     </div>
