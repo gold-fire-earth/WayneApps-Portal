@@ -1,4 +1,5 @@
 .DS_Store
+.obsidian/
 
 # Independent identity service runtime
 id/data/

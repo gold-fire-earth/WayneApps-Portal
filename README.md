@@ -21,11 +21,12 @@
 
 ```text
 index.html        语义化页面结构（Hero 工作台 + 作品展台 + 实验室与理念 + 尾屏 + 展陈抽屉 + ⌘K）
-styles.css        多展陈样式表（和纸木刻 / 黑曜石工作台 / 普鲁士蓝晒 + 克制滚动视差）
+styles.css        多展陈样式表（和纸木刻 / 黑曜石工作台 / 普鲁士蓝晒 / 卡带孔版 + 克制滚动视差）
 app.js            展陈加载与管理员可见性控制、弹簧物理 Canvas、tools.json 渲染、⌘K 启动器
-tools.json        已上线应用清单（唯一业务数据源，cache: "no-store"）
-prompts/          开放式提示词展陈库（manifest.json + 各版本 DESIGN_PROMPT.md）
-assets/art/       按主题分层的背景原稿与外包出图单卡（01-woodblock-atelier/、03-cyanotype-archive/）
+tools.json        已上线应用清单（唯一业务数据源，cache: "no-store"，含卡带封面与 BGM 配置）
+prompts/          开放式提示词展陈库（manifest.json + 各版本 DESIGN_PROMPT.md / 独立 layout.html）
+assets/art/       按主题分层的背景原稿与外包出图单卡（01-woodblock-atelier/、03-cyanotype-archive/、04-cassette-riso/）
+assets/audio/     主题与子应用配套音频（04 卡带孔版背景音及 tools.json 绑定的应用 BGM）
 DESIGN.md         多展陈设计架构、五步工作流与工程边界
 id/               独立统一身份服务（Python stdlib，部署静态站时需在 Caddy 屏蔽 /id/*）
 ```
@@ -51,7 +52,7 @@ id/               独立统一身份服务（Python stdlib，部署静态站时�
 cd WayneApps-Portal
 python3 -m http.server 8787
 # 浏览器打开本地 127.0.0.1:8787
-# 可通过 ?edition=cyanotype-archive 或 ?edition=kinetic-obsidian 直达指定展陈
+# 可通过 ?edition=cyanotype-archive、?edition=kinetic-obsidian 或 ?edition=cassette-riso 直达指定展陈
 ```
 
 ## 部署（服务器侧）

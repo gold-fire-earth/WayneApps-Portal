@@ -14,6 +14,7 @@
 
 ## 当前收录
 
-- `01-woodblock-atelier/DESIGN_PROMPT.md` — **和纸木刻（默认展陈）** · 资产目录：`assets/art/01-woodblock-atelier/`
-- `02-kinetic-obsidian/DESIGN_PROMPT.md` — **黑曜石工作台（V1 经典）** · 纯原生 Canvas
-- `03-cyanotype-archive/DESIGN_PROMPT.md` — **普鲁士蓝晒（原创档案）** · 资产目录：`assets/art/03-cyanotype-archive/`
+- `01-woodblock-atelier/DESIGN_PROMPT.md` — **和纸木刻（木刻新版画）** · 资产目录：`assets/art/01-woodblock-atelier/`
+- `02-kinetic-obsidian/DESIGN_PROMPT.md` — **黑曜石工作台（独立骨架）** · 独立布局：`prompts/02-kinetic-obsidian/layout.html` · 纯原生 Canvas
+- `03-cyanotype-archive/DESIGN_PROMPT.md` — **普鲁士蓝晒（默认展陈）** · 资产目录：`assets/art/03-cyanotype-archive/`
+- `04-cassette-riso/DESIGN_PROMPT.md` — **卡带孔版（独立骨架）** · 独立布局：`prompts/04-cassette-riso/layout.html` · 资产目录：`assets/art/04-cassette-riso/`（配套音频：`assets/audio/`）
