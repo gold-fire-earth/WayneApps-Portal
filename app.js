@@ -917,6 +917,11 @@
     deskFilterEl.addEventListener("input", (e) => renderDeskRows(e.target.value));
   }
 
+  function syncDeskSearchVisibility() {
+    const wrap = deskFilterEl?.closest(".desk-search-wrap");
+    if (wrap) wrap.hidden = loadedTools.length < 4;
+  }
+
   async function loadTools() {
     try {
       const res = await fetch("tools.json", { cache: "no-store" });
@@ -930,6 +935,7 @@
       if (appsCountEl) appsCountEl.textContent = `${liveCount} Live · 2 Lab`;
       if (metricLiveCountEl) metricLiveCountEl.textContent = String(liveCount);
 
+      syncDeskSearchVisibility();
       renderDeskRows(deskFilterEl?.value || "");
       renderSelectedWorks();
       renderRisoConsole();
@@ -1343,6 +1349,7 @@
       const liveCount = loadedTools.filter((t) => t.status === "live" && t.url).length;
       if (appsCountEl) appsCountEl.textContent = `${liveCount} Live · 2 Lab`;
       if (metricLiveCountEl) metricLiveCountEl.textContent = String(liveCount);
+      syncDeskSearchVisibility();
       renderDeskRows(preservedQuery);
       renderSelectedWorks();
     }
@@ -1353,6 +1360,7 @@
    * 7.5 Edition 04 Hardware Desk (Cartridge Case Carousel + 4-Stage Swap + Per-Cart BGM)
    * ------------------------------------------------------------------------- */
   let insertedCartId = null;
+  let risoUserEjected = false;
   let focusedCartIndex = 0;
   let audioCtx = null;
   let swapTimers = [];
@@ -1872,12 +1880,24 @@
       syncAudioBtn();
     }
 
+    function scrollConsoleIntoViewOnMobile() {
+      if (window.innerWidth > 960) return;
+      const crtEl = document.querySelector(".riso-crt-shell") || document.getElementById("riso-console");
+      if (crtEl) {
+        const rect = crtEl.getBoundingClientRect();
+        if (rect.top < 64 || rect.bottom > window.innerHeight) {
+          crtEl.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+        }
+      }
+    }
+
     function runInsertSequence(targetCart) {
       const targetIdx = carts.findIndex((c) => c.id === targetCart.id);
       if (targetIdx >= 0) {
         focusedCartIndex = targetIdx;
         syncCaseUI(true);
       }
+      scrollConsoleIntoViewOnMobile();
 
       // Stage: DRAWING from storage box
       const cell = rackEl.querySelector(`.riso-slot-cell[data-cart-id="${targetCart.id}"]`);
@@ -1920,14 +1940,15 @@
             playCartSound("chime");
             applyCrtLoaded(targetCart, true);
             playCartBgm(targetCart);
-          }, 340);
-        }, 540);
-      }, 170);
+          }, 240);
+        }, 420);
+      }, 120);
     }
 
     function selectOrSwapCart(id) {
       const target = carts.find((c) => c.id === id);
       if (!target) return;
+      risoUserEjected = false;
       if (insertedCartId === id) {
         ejectCart();
         return;
@@ -1958,7 +1979,7 @@
           syncCaseUI(false);
           syncAudioBtn();
           runInsertSequence(target);
-        }, 350);
+        }, 260);
       } else {
         runInsertSequence(target);
       }
@@ -1966,6 +1987,7 @@
 
     function ejectCart() {
       if (!insertedCartId) return;
+      risoUserEjected = true;
       clearSwapTimers();
       stopAllRisoAudio(true);
       playCartSound("eject");
@@ -1987,7 +2009,7 @@
         if (stateEl) stateEl.textContent = "STANDBY · 等待插卡";
         syncCaseUI(false);
         syncAudioBtn();
-      }, 320);
+      }, 240);
     }
 
     if (audioBtn) {
@@ -2040,13 +2062,26 @@
         </span>
         <span class="riso-cart-body">
           <span class="riso-cart-code">${cart.code}</span>
-          <strong class="riso-cart-name">${cart.name}</strong>
+          <span class="riso-cart-foot">
+            <strong class="riso-cart-name">${cart.name}</strong>
+            ${cart.url ? `<a class="riso-cart-fast" href="${cart.url}" title="跳过读盘直接打开 ${cart.name}">直达 ↗</a>` : ""}
+          </span>
         </span>
       `;
+      const fastLink = btn.querySelector(".riso-cart-fast");
+      if (fastLink) {
+        fastLink.addEventListener("click", (e) => e.stopPropagation());
+      }
       btn.addEventListener("click", () => {
         focusedCartIndex = idx;
         selectOrSwapCart(cart.id);
       });
+      if (cart.url) {
+        btn.addEventListener("dblclick", (e) => {
+          e.preventDefault();
+          window.location.href = cart.url;
+        });
+      }
       btn.addEventListener("dragstart", (e) => {
         e.dataTransfer?.setData("text/plain", cart.id);
         btn.classList.add("is-dragging");
@@ -2077,6 +2112,12 @@
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         focusCart(focusedCartIndex + 1);
+      } else if (e.key === "Enter" && !e.target.closest("a, button")) {
+        const target = carts[focusedCartIndex];
+        if (target) {
+          e.preventDefault();
+          selectOrSwapCart(target.id);
+        }
       }
     };
     window.addEventListener("keydown", risoKeyHandler);
@@ -2105,8 +2146,15 @@
       };
     }
 
-    // Restore initial visual state
-    const existing = getActiveCart();
+    // Restore initial visual state (silently pre-load first live cartridge on first visit so CRT is never blank)
+    let existing = getActiveCart();
+    if (!existing && !risoUserEjected) {
+      const firstLive = carts.find((c) => Boolean(c.url)) || carts[0];
+      if (firstLive) {
+        insertedCartId = firstLive.id;
+        existing = firstLive;
+      }
+    }
     if (existing) {
       slotEl.classList.add("is-loaded");
       if (insertedEl) {

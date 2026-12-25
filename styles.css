@@ -115,6 +115,7 @@ html {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 body {
@@ -511,6 +512,10 @@ input {
   padding: 12px 18px;
   border-bottom: 1px solid var(--border-hairline);
   color: var(--ink-muted);
+}
+
+.desk-search-wrap[hidden] {
+  display: none;
 }
 
 .desk-filter {
@@ -1829,11 +1834,17 @@ input {
   }
 
   .hero {
-    padding: 44px 0 64px;
+    padding: 32px 0 44px;
   }
 
   .hero-copy {
-    margin-bottom: 28px;
+    margin-bottom: 20px;
+  }
+
+  .hero-bio {
+    margin-bottom: 18px;
+    font-size: 0.92rem;
+    line-height: 1.62;
   }
 
   .desk-row {
@@ -1901,8 +1912,22 @@ input {
 
 [data-edition="cyanotype-archive"] .bay-art {
   background:
-    linear-gradient(135deg, rgba(14, 58, 110, 0.32) 0%, rgba(14, 58, 110, 0.18) 55%, rgba(9, 34, 68, 0.4) 100%),
-    url("assets/art/03-cyanotype-archive/works-cyanotype.webp") center / cover no-repeat;
+    linear-gradient(to bottom, rgba(14, 58, 110, 0.26) 0%, rgba(14, 58, 110, 0.1) 62%, rgba(9, 34, 68, 0.08) 100%),
+    url("assets/art/03-cyanotype-archive/works-cyanotype.webp") left bottom / cover no-repeat;
+  transform: translate3d(0, calc(var(--parallax-y, 0px) + var(--scroll-bob, 0px)), 0) scale(1.03);
+}
+
+[data-edition="cyanotype-archive"] .bay-content {
+  padding: 26px 28px 96px;
+}
+
+[data-edition="cyanotype-archive"] .works-tabs {
+  display: none;
+}
+
+[data-edition="cyanotype-archive"] .works-toolbar {
+  justify-content: flex-end;
+  margin-bottom: 18px;
 }
 
 [data-edition="cyanotype-archive"] .pine-art {
@@ -1924,6 +1949,39 @@ input {
 
 [data-edition="cyanotype-archive"] .topbar .brand-seal {
   background: #f8f6f0;
+}
+
+[data-edition="cyanotype-archive"] .topbar .ctrl-btn {
+  background: rgba(248, 246, 240, 0.14);
+  border-color: rgba(248, 246, 240, 0.28);
+  color: #f8f6f0;
+}
+
+[data-edition="cyanotype-archive"] .topbar .ctrl-btn:hover {
+  background: rgba(248, 246, 240, 0.24);
+  border-color: rgba(248, 246, 240, 0.48);
+}
+
+[data-edition="cyanotype-archive"] .topbar .ctrl-btn .btn-tag-hide-sm,
+[data-edition="cyanotype-archive"] .topbar .ctrl-btn .kbd {
+  color: rgba(248, 246, 240, 0.78);
+  border-left-color: rgba(248, 246, 240, 0.26);
+}
+
+[data-edition="cyanotype-archive"] .topbar .ctrl-btn .edition-swatch {
+  background: #f8f6f0;
+  box-shadow: 0 0 0 2px rgba(248, 246, 240, 0.28);
+}
+
+[data-edition="cyanotype-archive"] .topbar .ctrl-btn.primary {
+  background: #f8f6f0;
+  border-color: #f8f6f0;
+  color: #0e3a6e;
+}
+
+[data-edition="cyanotype-archive"] .topbar .ctrl-btn.primary:hover {
+  background: #ffffff;
+  border-color: #ffffff;
 }
 
 [data-edition="cyanotype-archive"] .hero-eyebrow,
@@ -2674,6 +2732,9 @@ input {
   [data-edition="cyanotype-archive"] .pine-frame {
     min-height: 440px;
   }
+  [data-edition="cyanotype-archive"] .bay-content {
+    padding: 18px 18px 54px;
+  }
   [data-edition="cyanotype-archive"] .pine-art {
     background-position: center 10%;
   }
@@ -3251,8 +3312,15 @@ input {
 .riso-cart-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   padding: 9px 12px 11px;
+}
+
+.riso-cart-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .riso-cart-code {
@@ -3268,6 +3336,27 @@ input {
   font-weight: 800;
   color: #1b3b48;
   line-height: 1.25;
+}
+
+.riso-cart-fast {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(27, 59, 72, 0.35);
+  background: #f6f2e9;
+  color: #1b3b48;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.riso-cart-fast:hover {
+  background: #f0544f;
+  border-color: #1b3b48;
+  color: #fbf8f1;
 }
 
 /* Step 2: Famicom-Inspired Cartridge Reader Deck + Chunky Vintage CRT Monitor */
@@ -4116,9 +4205,21 @@ input {
   color: #1b3b48;
 }
 
+.riso-arcade,
+.riso-bench {
+  overflow-x: clip;
+}
+
+.riso-console > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 960px) {
   .riso-console {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 14px;
   }
   .riso-bench-card {
     grid-template-columns: 1fr;
@@ -4129,66 +4230,129 @@ input {
 
 @media (max-width: 680px) {
   .riso-hero {
-    min-height: 380px;
-    padding: 44px 0 180px;
+    min-height: 0;
+    padding: 26px 0 96px;
     align-items: flex-start;
   }
   .riso-hero-art {
     background:
-      linear-gradient(180deg, rgba(246, 242, 233, 0.96) 0%, rgba(246, 242, 233, 0.86) 54%, rgba(246, 242, 233, 0.08) 82%, rgba(246, 242, 233, 0) 100%),
+      linear-gradient(180deg, rgba(246, 242, 233, 0.96) 0%, rgba(246, 242, 233, 0.88) 58%, rgba(246, 242, 233, 0.14) 86%, rgba(246, 242, 233, 0) 100%),
       url("assets/art/04-cassette-riso/hero-cartridge-shelf.webp") 84% bottom / cover no-repeat;
   }
+  .riso-stamp-row {
+    margin-bottom: 10px;
+  }
+  .riso-title {
+    font-size: 1.85rem;
+    margin-bottom: 10px;
+  }
+  .riso-bio {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
   .riso-arcade {
-    padding: 40px 0 32px;
+    padding: 24px 0 24px;
+  }
+  .riso-arcade-head {
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+  .riso-hint-pill {
+    display: none;
   }
   .riso-case {
-    padding: 12px;
+    margin-bottom: 14px;
+    padding: 10px 12px 12px;
+  }
+  .riso-case-bar {
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .riso-case-viewport {
+    margin: -4px 0 0;
+    padding: 4px 2px 6px;
+  }
+  .riso-rack {
+    gap: 10px;
+    min-width: 0;
   }
   .riso-slot-cell {
-    flex: 0 0 188px;
+    flex: 0 0 148px;
+    padding: 4px;
+  }
+  .riso-cart-top {
+    height: 12px;
+  }
+  .riso-cart-art {
+    margin: 7px 7px 0;
+    aspect-ratio: 16 / 10;
   }
   .riso-cart-body {
-    padding: 8px 10px 10px;
+    padding: 6px 8px 8px;
+  }
+  .riso-cart-name {
+    font-size: 0.86rem;
+  }
+  .riso-cart-fast {
+    padding: 2px 5px;
+    font-size: 0.62rem;
+  }
+  .riso-crt-shell {
+    padding: 12px;
+  }
+  .riso-crt-body {
+    grid-template-columns: 1fr;
+    padding: 8px;
+  }
+  .riso-crt-bezel {
+    padding: 5px;
+  }
+  .riso-crt-side {
+    display: none;
+  }
+  .riso-crt-screen {
+    padding: 14px;
+    min-height: 0;
+  }
+  .riso-crt-meta {
+    margin-bottom: 10px;
+    font-size: 0.68rem;
+  }
+  .riso-crt-grid {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .riso-crt-title {
+    font-size: 1.16rem;
+  }
+  .riso-crt-slogan {
+    font-size: 0.84rem;
+    line-height: 1.48;
+  }
+  .riso-crt-foot {
+    margin-top: 10px;
+    min-height: 36px;
+  }
+  .riso-slot-bay {
+    padding: 12px;
   }
   .riso-deck-body {
     grid-template-columns: 1fr;
+    margin: 10px 0;
+  }
+  .riso-slot-stage {
+    min-height: 128px;
+    padding: 12px 10px 10px;
   }
   .riso-vents {
     display: none;
   }
-  .riso-crt-body {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .riso-crt-side {
-    flex-direction: row;
-    padding: 8px 12px;
-  }
-  .riso-crt-knobs {
-    flex-direction: row;
-  }
-  .riso-crt-grille {
-    width: 64px;
-    flex-direction: row;
-  }
-  .riso-crt-grille i {
-    flex: 1;
-    height: 10px;
-  }
-  .riso-crt-screen {
-    padding: 18px 16px;
-    min-height: 220px;
-  }
-  .riso-crt-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .riso-crt-art-frame {
-    max-width: 220px;
-  }
   .riso-spot-img {
-    width: 156px;
-    height: 156px;
+    width: 144px;
+    height: 144px;
   }
   .riso-closing {
     padding: 36px 0 132px;
