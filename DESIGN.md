@@ -32,14 +32,14 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `01` | `woodblock-atelier` | **和纸木刻** | 高透光和纸 `#F4F8FB` · 墨蓝卷浪 `#12396B` · 印泥朱砂 `#C84231` | 画廊骨架 · `assets/art/01-woodblock-atelier/` |
 | `02` | `kinetic-obsidian` | **黑曜石工作台**（独立骨架） | 深空黑曜石 `#090a0d` · Bento 双栏控制台 · 全域弹簧点阵 | `prompts/02-kinetic-obsidian/layout.html` |
-| `03` | `cyanotype-archive` | **普鲁士蓝晒**（默认） | 深普鲁士蓝晒 `#0E3A6E` · 暖白棉纸 `#F8F6F0` · 植物反白剪影 | 画廊骨架 · `assets/art/03-cyanotype-archive/` |
-| `04` | `cassette-riso` | **卡带孔版**（独立骨架） | 暖米纸孔版印刷 `#F6F2E9` · 深墨青 `#1B3B48` · 芥末黄 `#D9A441` · 珊瑚红 `#F0544F` | `prompts/04-cassette-riso/layout.html` · `assets/art/04-cassette-riso/` · `assets/audio/` |
+| `03` | `cyanotype-archive` | **普鲁士蓝晒** | 深普鲁士蓝晒 `#0E3A6E` · 暖白棉纸 `#F8F6F0` · 植物反白剪影 | 画廊骨架 · `assets/art/03-cyanotype-archive/` |
+| `04` | `cassette-riso` | **卡带孔版**（默认 · 独立骨架） | 暖米纸孔版印刷 `#F6F2E9` · 深墨青 `#1B3B48` · 芥末黄 `#D9A441` · 珊瑚红 `#F0544F` | `prompts/04-cassette-riso/layout.html` · `assets/art/04-cassette-riso/` · `assets/audio/` |
 
 > **模块化解耦约定（04 卡带孔版）**：`tools.json` 支持为每个已上线应用声明 `slogan`、卡带封面 `cover`（如 `assets/art/04-cassette-riso/cart-*.webp`）与配套 `bgm`（`assets/audio/bgm-*.mp3`），新增应用只需补充一条数据即可自动挂入卡带货架，无需修改展陈骨架代码。
 
 ### 管理员与访客的主题可见性权限
 - **访客与普通成员**：仅能看到并切换管理员已开放的主题列表（由 `id.wayne-apps.online/api/portal/editions` 下发，离线或本地预览时兜底读取 `prompts/manifest.json` 中的 `public` 字段）。
-- **管理员（`Wayne ID` 角色为 `owner`）**：登录后可浏览并试切全部主题（含未公开主题），并在 Prompt 展陈抽屉中直接勾选每套主题的「访客可见」开关，一键持久化到统一身份服务数据库。
+- **管理员（`Wayne ID` 角色为 `owner`）**：登录后可浏览并试切全部主题（含未公开主题），并在 Prompt 展陈抽屉或 `id.wayne-apps.online/admin` 中直接配置「访客可见」与「默认主题」，一键持久化到统一身份服务数据库。
 
 ---
 

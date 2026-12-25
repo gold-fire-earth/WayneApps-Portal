@@ -27,6 +27,20 @@ CODE_TTL = 60            # 授权码 1 分钟
 SESSION_TTL = 30 * 86400
 COOKIE = "id_sid"
 PORTAL_URL = "https://www.wayne-apps.online/"
+PORTAL_EDITIONS = [
+    ("woodblock-atelier", "01 · 和纸木刻"),
+    ("kinetic-obsidian", "02 · 黑曜石工作台"),
+    ("cyanotype-archive", "03 · 普鲁士蓝晒"),
+    ("cassette-riso", "04 · 卡带孔版"),
+]
+PORTAL_EDITION_IDS = {eid for eid, _ in PORTAL_EDITIONS}
+DEFAULT_PORTAL_EDITION = "cassette-riso"
+PORTAL_THEME_COLORS = {
+    "cyanotype-archive": "#0E3A6E",
+    "woodblock-atelier": "#F4F8FB",
+    "kinetic-obsidian": "#090a0d",
+    "cassette-riso": "#F6F2E9",
+}
 
 # ---------------------------------------------------------------- schema
 
@@ -300,6 +314,8 @@ class App:
             return self.admin(ck)
         if method == "POST" and path == "/admin/window":
             return self.admin_window(form, ck)
+        if method == "POST" and path == "/admin/editions":
+            return self.admin_editions(body, ck)
         if method == "GET" and path == "/api/public/stats":
             n = self.db.execute("SELECT COUNT(*) c FROM residents").fetchone()["c"]
             return 200, [("Content-Type", "application/json; charset=utf-8"),
@@ -449,6 +465,12 @@ class App:
         ident["authenticated"] = True
         return 200, base, json.dumps(ident, ensure_ascii=False)
 
+    def portal_default_edition(self) -> str:
+        row = self.db.execute("SELECT value FROM portal_settings WHERE key='default_edition'").fetchone()
+        if row and row["value"] in PORTAL_EDITION_IDS:
+            return row["value"]
+        return DEFAULT_PORTAL_EDITION
+
     def portal_editions_get(self, headers):
         base = [("Content-Type", "application/json; charset=utf-8"),
                 ("Cache-Control", "no-store")] + self._cors(headers)
@@ -596,6 +618,18 @@ class App:
         options = "".join(
             f'<option value="{s}"{" selected" if s==w["state"] else ""}>{label}（{s}）</option>'
             for s, label in state_labels)
+        vis_row = self.db.execute("SELECT value FROM portal_settings WHERE key='visible_editions'").fetchone()
+        saved_visible = set(json.loads(vis_row["value"])) if vis_row else set(PORTAL_EDITION_IDS)
+        default_ed = self.portal_default_edition()
+        ed_checks = "".join(
+            f'<label class="check-pill"><input type="checkbox" name="visible_editions" value="{eid}"'
+            f'{" checked" if eid in saved_visible else ""}><span>{html.escape(label)}</span></label>'
+            for eid, label in PORTAL_EDITIONS
+        )
+        ed_options = "".join(
+            f'<option value="{eid}"{" selected" if eid == default_ed else ""}>{html.escape(label)}</option>'
+            for eid, label in PORTAL_EDITIONS
+        )
         body = f"""<h1>管理后台</h1>
 <p class="lead">账号 <strong class="ink mono">{len(rs)}</strong> 个 · 注册状态 <strong class="ink mono">{w['state']}</strong> · 已用名额 <strong class="ink mono">{w['used']}</strong></p>
 <form method="post" action="/admin/window" class="admin-form">
@@ -603,10 +637,51 @@ class App:
   <div class="field"><label for="quota">名额上限</label><input id="quota" name="quota" placeholder="留空表示不限" value="{w['quota'] if w['quota'] is not None else ''}"></div>
   <button type="submit" class="btn primary">保存设置</button>
 </form>
+<section class="admin-section">
+  <h2 class="admin-section-title">门户展陈设置</h2>
+  <form method="post" action="/admin/editions" class="admin-editions-form">
+    <div class="editions-checks" role="group" aria-label="访客可见主题">{ed_checks}</div>
+    <div class="admin-editions-row">
+      <div class="field"><label for="default_edition">默认主题</label><select id="default_edition" name="default_edition">{ed_options}</select></div>
+      <button type="submit" class="btn primary">保存门户主题</button>
+    </div>
+  </form>
+</section>
 <table><thead><tr><th>编号</th><th>用户名</th><th>角色</th></tr></thead>
 <tbody>{rows}</tbody></table>
 <div class="footer-links"><a href="/">← 返回账号</a><a href="{PORTAL_URL}">返回门户</a></div>"""
         return 200, [("Content-Type", "text/html; charset=utf-8")], self.page("管理后台 · Wayne ID", body, wide=True, brand_suffix="admin")
+
+    def admin_editions(self, body, ck):
+        me = self.session_user(ck.get(COOKIE))
+        if not me or me["role"] != "owner":
+            return 403, [("Content-Type", "text/html; charset=utf-8")], self.simple("无权访问", "只有管理员可以修改")
+        qs = urllib.parse.parse_qs(body or "")
+        picked = {x.strip() for x in qs.get("visible_editions", []) if x.strip() in PORTAL_EDITION_IDS}
+        req_default = (qs.get("default_edition") or [""])[0].strip()
+        if req_default in PORTAL_EDITION_IDS:
+            default_ed = req_default
+        elif picked:
+            default_ed = next(eid for eid, _ in PORTAL_EDITIONS if eid in picked)
+        else:
+            default_ed = DEFAULT_PORTAL_EDITION
+        picked.add(default_ed)
+        cleaned = [eid for eid, _ in PORTAL_EDITIONS if eid in picked]
+        ts = now()
+        self.db.execute(
+            "INSERT INTO portal_settings (key, value, updated_at) VALUES ('visible_editions', ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (json.dumps(cleaned, ensure_ascii=False), ts),
+        )
+        self.db.execute(
+            "INSERT INTO portal_settings (key, value, updated_at) VALUES ('default_edition', ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (default_ed, ts),
+        )
+        self.db.commit()
+        self.audit("portal_editions", me["id"], f"{','.join(cleaned)}|default={default_ed}")
+        self.db.commit()
+        return 302, [("Location", "/admin")], ""
 
     def admin_window(self, form, ck):
         me = self.session_user(ck.get(COOKIE))
@@ -632,9 +707,11 @@ class App:
 
     def page(self, title, body, wide=False, brand_suffix="id"):
         max_w = "640px" if wide else "440px"
-        return f"""<!DOCTYPE html><html lang="zh-CN" data-edition="cyanotype-archive"><head><meta charset="utf-8">
+        fallback_ed = self.portal_default_edition()
+        fallback_color = PORTAL_THEME_COLORS.get(fallback_ed, "#F6F2E9")
+        return f"""<!DOCTYPE html><html lang="zh-CN" data-edition="{fallback_ed}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" id="meta-theme-color" content="#0E3A6E">
+<meta name="theme-color" id="meta-theme-color" content="{fallback_color}">
 <title>{html.escape(title)}</title>
 <script>
 (function(){{
@@ -642,9 +719,9 @@ class App:
     var p=new URLSearchParams(location.search);
     var q=p.get("edition");
     var s=localStorage.getItem("wayne_id_edition");
-    var ed=q||s||"cyanotype-archive";
+    var ed=q||s||"{fallback_ed}";
     var colors={{"cyanotype-archive":"#0E3A6E","woodblock-atelier":"#F4F8FB","kinetic-obsidian":"#090a0d","cassette-riso":"#F6F2E9"}};
-    if(!colors[ed]) ed="cyanotype-archive";
+    if(!colors[ed]) ed="{fallback_ed}";
     if(q&&colors[q]) localStorage.setItem("wayne_id_edition",q);
     document.documentElement.setAttribute("data-edition",ed);
     var m=document.getElementById("meta-theme-color");
@@ -800,6 +877,15 @@ input:focus,select:focus{{border-color:var(--border-strong);outline:none}}
 .admin-form{{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin:0 0 22px}}
 .admin-form .field label{{margin-top:0}}
 .admin-form .btn{{height:40px;white-space:nowrap}}
+.admin-section{{margin:0 0 22px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--meta-bg)}}
+.admin-section-title{{margin:0 0 10px;font-size:13.5px;font-weight:600;color:var(--ink)}}
+.admin-editions-form{{display:grid;gap:12px}}
+.editions-checks{{display:flex;flex-wrap:wrap;gap:8px}}
+.check-pill{{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--input-bg);font-size:12.5px;color:var(--ink);cursor:pointer}}
+.check-pill input{{width:auto;height:auto;margin:0}}
+.admin-editions-row{{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}}
+.admin-editions-row .field label{{margin-top:0}}
+.admin-editions-row .btn{{height:40px;white-space:nowrap}}
 table{{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}}
 th,td{{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);font-weight:400}}
 th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
@@ -810,7 +896,7 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
 }}
 @media(max-width:560px){{
   .wrap{{padding:24px 20px}}
-  .admin-form{{grid-template-columns:1fr}}
+  .admin-form,.admin-editions-row{{grid-template-columns:1fr}}
 }}
 @media(prefers-reduced-motion:reduce){{*,*::before,*::after{{transition:none!important}}}}
 </style></head><body><main class="wrap"><div class="top-row"><div class="brand"><span class="dot"></span><span>wayne-apps.online · {html.escape(brand_suffix)}</span></div><div class="theme-dots" aria-label="切换登录页主题"><button type="button" class="theme-dot" data-ed="cyanotype-archive" style="background:#0E3A6E" title="03 普鲁士蓝晒"></button><button type="button" class="theme-dot" data-ed="woodblock-atelier" style="background:#C84231" title="01 和纸木刻"></button><button type="button" class="theme-dot" data-ed="kinetic-obsidian" style="background:#090a0d" title="02 黑曜石工作台"></button><button type="button" class="theme-dot" data-ed="cassette-riso" style="background:#F0544F" title="04 卡带孔版游乐场"></button></div></div>{body}</main>
@@ -826,7 +912,7 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
     try{{localStorage.setItem("wayne_id_edition",ed)}}catch(e){{}}
     dots.forEach(function(d){{d.classList.toggle("is-active",d.getAttribute("data-ed")===ed)}});
   }}
-  var cur=document.documentElement.getAttribute("data-edition")||"cyanotype-archive";
+  var cur=document.documentElement.getAttribute("data-edition")||"{fallback_ed}";
   dots.forEach(function(d){{
     d.classList.toggle("is-active",d.getAttribute("data-ed")===cur);
     d.addEventListener("click",function(){{setEd(d.getAttribute("data-ed"))}});

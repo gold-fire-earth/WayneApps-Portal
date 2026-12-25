@@ -1,5 +1,5 @@
 {
-  "defaultEdition": "cyanotype-archive",
+  "defaultEdition": "cassette-riso",
   "updated": "2026-12-23",
   "editions": [
     {
@@ -55,7 +55,7 @@
       "code": "03",
       "name": "普鲁士蓝晒",
       "enName": "Cyanotype Archive",
-      "badge": "默认展陈",
+      "badge": "蓝晒档案",
       "public": true,
       "medium": "深普鲁士蓝晒 · 暖白棉纸 · 植物与刻度反白剪影",
       "themeColor": "#0E3A6E",
@@ -81,7 +81,7 @@
       "code": "04",
       "name": "卡带孔版",
       "enName": "Cassette Riso",
-      "badge": "独立骨架",
+      "badge": "默认展陈",
       "public": true,
       "medium": "暖米纸孔版印刷 · 深墨青与珊瑚红 · 复古卡带货架",
       "themeColor": "#F6F2E9",

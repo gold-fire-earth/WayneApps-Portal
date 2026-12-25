@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-edition="cyanotype-archive">
+<html lang="zh-CN" data-edition="cassette-riso">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Wayne Studio — 独立数字工作室门户，汇聚发票盒、日课、在研实验项目、开放式提示词展陈与 Wayne ID 统一身份入口。">
-  <meta name="theme-color" id="meta-theme-color" content="#0E3A6E">
+  <meta name="theme-color" id="meta-theme-color" content="#F6F2E9">
   <title>Wayne Studio · 独立数字工作室与应用入口</title>
   <script>
     (function () {
@@ -12,7 +12,7 @@
         var params = new URLSearchParams(window.location.search);
         var q = params.get("edition");
         var saved = localStorage.getItem("wayne_portal_edition");
-        var ed = q || saved || "cyanotype-archive";
+        var ed = q || saved || "cassette-riso";
         var colors = {
           "woodblock-atelier": "#F4F8FB",
           "kinetic-obsidian": "#090a0d",
@@ -49,7 +49,7 @@
       <div class="topbar-actions" role="group" aria-label="快捷操作">
         <button type="button" class="ctrl-btn edition-trigger" id="open-prompts" aria-label="切换提示词展陈风格">
           <span class="edition-swatch" aria-hidden="true"></span>
-          <span id="edition-pill-label">普鲁士蓝晒</span>
+          <span id="edition-pill-label">卡带孔版</span>
           <span class="btn-tag-hide-sm">Prompt</span>
         </button>
 
@@ -128,7 +128,7 @@
 
           <div class="desk-foot">
             <span>原生零构建 · 静态直发</span>
-            <span id="desk-edition-note">当前展陈：03 · 普鲁士蓝晒</span>
+            <span id="desk-edition-note">当前展陈：04 · 卡带孔版</span>
           </div>
         </div>
       </div>
@@ -309,7 +309,11 @@
         <aside class="prompts-sidebar" aria-label="可选展陈风格">
           <div class="edition-list" id="edition-list"></div>
           <div class="admin-visibility-bar" id="admin-visibility-bar" hidden>
-            <p class="admin-visibility-hint">管理员模式：勾选访客可见，单选设为默认展示</p>
+            <p class="admin-visibility-hint">管理员设置：勾选访客可见主题，并指定默认主推主题</p>
+            <label class="admin-default-field" for="admin-default-select">
+              <span>默认主题</span>
+              <select id="admin-default-select" class="admin-default-select"></select>
+            </label>
             <button type="button" class="ctrl-btn primary" id="save-visibility-btn">保存访客与默认主题</button>
           </div>
           <div class="prompts-sidebar-note">
@@ -324,7 +328,7 @@
                 <button type="button" class="reader-tab is-active" data-tab="design" role="tab" aria-selected="true">DESIGN_PROMPT</button>
                 <button type="button" class="reader-tab" data-tab="secondary" id="reader-secondary-tab" role="tab" aria-selected="false">ART_PROMPTS · 原画</button>
               </div>
-              <span class="reader-file" id="reader-file">prompts/03-cyanotype-archive/DESIGN_PROMPT.md</span>
+              <span class="reader-file" id="reader-file">prompts/04-cassette-riso/DESIGN_PROMPT.md</span>
             </div>
             <div class="reader-actions">
               <button type="button" class="ctrl-btn" id="copy-prompt-btn">复制原稿</button>

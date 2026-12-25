@@ -187,6 +187,87 @@ class T(unittest.TestCase):
         st, hd, _ = self.app.handle("GET", "/api/session", "", {"origin": "https://evil.example"}, "", {})
         self.assertNotIn("Access-Control-Allow-Origin", dict(hd))
 
+    def test_16_portal_editions_api(self):
+        json_mod = __import__("json")
+        # 初始读取
+        st, hd, body = self.app.handle("GET", "/api/portal/editions", "", {"origin": "https://www.wayne-apps.online"}, "", {})
+        self.assertEqual(st, 200)
+        self.assertEqual(json_mod.loads(body), {"visible_editions": None, "default_edition": None})
+        # 未登录 POST → 401
+        payload = json_mod.dumps({"visible_editions": ["cyanotype-archive", "cassette-riso"], "default_edition": "cassette-riso"})
+        st, _, _ = self.app.handle("POST", "/api/portal/editions", "", {"content-type": "application/json"}, payload, {})
+        self.assertEqual(st, 401)
+        # 普通成员 POST → 403
+        self.post("/register", {"username": "member", "password": "longenough1"})
+        mu = self.app.db.execute("SELECT id FROM users WHERE username='member'").fetchone()
+        msid = self.app.new_session(mu["id"])
+        st, _, _ = self.app.handle("POST", "/api/portal/editions", "", {"content-type": "application/json"}, payload, {COOKIE: msid})
+        self.assertEqual(st, 403)
+        # 管理员 POST 保存可见与默认主题 → 200
+        _, hd, _ = self.post("/login", {"username": "wayne", "password": "correcthorsebatterystaple"})
+        sid = dict(hd)["Set-Cookie"].split(";")[0].split("=", 1)[1]
+        st, _, body = self.app.handle("POST", "/api/portal/editions", "", {"content-type": "application/json"}, payload, {COOKIE: sid})
+        self.assertEqual(st, 200)
+        saved = json_mod.loads(body)
+        self.assertEqual(saved["visible_editions"], ["cyanotype-archive", "cassette-riso"])
+        self.assertEqual(saved["default_edition"], "cassette-riso")
+        # GET 读取持久化结果
+        st, _, body = self.app.handle("GET", "/api/portal/editions", "", {}, "", {})
+        self.assertEqual(st, 200)
+        self.assertEqual(json_mod.loads(body), {
+            "visible_editions": ["cyanotype-archive", "cassette-riso"],
+            "default_edition": "cassette-riso",
+        })
+        # default_edition 不在 visible_editions 中或省略 → 自动回退
+        payload2 = json_mod.dumps({"visible_editions": ["cyanotype-archive", "woodblock-atelier"], "default_edition": "cassette-riso"})
+        st, _, body = self.app.handle("POST", "/api/portal/editions", "", {"content-type": "application/json"}, payload2, {COOKIE: sid})
+        self.assertEqual(st, 200)
+        self.assertEqual(json_mod.loads(body)["default_edition"], "cyanotype-archive")
+        payload3 = json_mod.dumps({"visible_editions": ["woodblock-atelier", "cyanotype-archive"]})
+        st, _, body = self.app.handle("POST", "/api/portal/editions", "", {"content-type": "application/json"}, payload3, {COOKIE: sid})
+        self.assertEqual(st, 200)
+        self.assertEqual(json_mod.loads(body)["default_edition"], "cyanotype-archive")
+
+    def test_17_admin_editions_form(self):
+        json_mod = __import__("json")
+        # 未登录时登录页默认使用 cassette-riso
+        st, _, body = self.app.handle("GET", "/login", "", {}, "", {})
+        self.assertEqual(st, 200)
+        self.assertIn('data-edition="cassette-riso"', body)
+        # 管理员后台展示主题复选框与默认主题下拉框
+        _, hd, _ = self.post("/login", {"username": "wayne", "password": "correcthorsebatterystaple"})
+        sid = dict(hd)["Set-Cookie"].split(";")[0].split("=", 1)[1]
+        st, _, body = self.app.handle("GET", "/admin", "", {}, "", {COOKIE: sid})
+        self.assertEqual(st, 200)
+        self.assertIn('action="/admin/editions"', body)
+        self.assertIn('name="default_edition"', body)
+        self.assertIn('name="visible_editions"', body)
+        # 提交时未勾选默认主题也应自动补齐到 visible_editions
+        raw = urllib.parse.urlencode([
+            ("visible_editions", "cyanotype-archive"),
+            ("default_edition", "cassette-riso"),
+        ])
+        st, hd, _ = self.app.handle("POST", "/admin/editions", "",
+                                    {"content-type": "application/x-www-form-urlencoded"}, raw, {COOKIE: sid})
+        self.assertEqual(st, 302)
+        self.assertEqual(dict(hd)["Location"], "/admin")
+        st, _, body = self.app.handle("GET", "/api/portal/editions", "", {}, "", {})
+        self.assertEqual(json_mod.loads(body), {
+            "visible_editions": ["cyanotype-archive", "cassette-riso"],
+            "default_edition": "cassette-riso",
+        })
+        # 切换默认主题为 03 后，/login 跟随生效
+        raw2 = urllib.parse.urlencode([
+            ("visible_editions", "cyanotype-archive"),
+            ("visible_editions", "cassette-riso"),
+            ("default_edition", "cyanotype-archive"),
+        ])
+        st, _, _ = self.app.handle("POST", "/admin/editions", "",
+                                   {"content-type": "application/x-www-form-urlencoded"}, raw2, {COOKIE: sid})
+        self.assertEqual(st, 302)
+        st, _, body = self.app.handle("GET", "/login", "", {}, "", {})
+        self.assertIn('data-edition="cyanotype-archive"', body)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

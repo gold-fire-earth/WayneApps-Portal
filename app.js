@@ -27,7 +27,7 @@
    * 2. Edition State & Open Prompt Exhibition Loader (prompts/manifest.json)
    * ------------------------------------------------------------------------- */
   const FALLBACK_MANIFEST = {
-    defaultEdition: "cyanotype-archive",
+    defaultEdition: "cassette-riso",
     editions: [
       {
         id: "woodblock-atelier",
@@ -57,7 +57,7 @@
         code: "03",
         name: "普鲁士蓝晒",
         enName: "Cyanotype Archive",
-        badge: "默认展陈",
+        badge: "蓝晒档案",
         public: true,
         medium: "深普鲁士蓝晒 · 暖白棉纸 · 植物与刻度反白剪影",
         themeColor: "#0E3A6E",
@@ -69,7 +69,7 @@
         code: "04",
         name: "卡带孔版",
         enName: "Cassette Riso",
-        badge: "独立骨架",
+        badge: "默认展陈",
         public: true,
         medium: "暖米纸孔版印刷 · 深墨青与珊瑚红 · 复古卡带货架",
         themeColor: "#F6F2E9",
@@ -87,6 +87,7 @@
   let isAdminUser = false;
   let activeEditionId = document.documentElement.getAttribute("data-edition") || defaultEditionId;
   const adminVisBar = document.getElementById("admin-visibility-bar");
+  const adminDefaultSelect = document.getElementById("admin-default-select");
   const saveVisBtn = document.getElementById("save-visibility-btn");
 
   function getAvailableEditions() {
@@ -334,10 +335,33 @@
     }
   }
 
+  function syncAdminDefaultSelect() {
+    if (!adminDefaultSelect) return;
+    adminDefaultSelect.innerHTML = "";
+    editions.forEach((ed) => {
+      const opt = document.createElement("option");
+      opt.value = ed.id;
+      opt.textContent = `${ed.code} · ${ed.name}`;
+      if (ed.id === defaultEditionId) opt.selected = true;
+      adminDefaultSelect.append(opt);
+    });
+    if (!adminDefaultSelect.dataset.bound) {
+      adminDefaultSelect.dataset.bound = "1";
+      adminDefaultSelect.addEventListener("change", () => {
+        const nextDefault = adminDefaultSelect.value;
+        if (!nextDefault || !editions.some((ed) => ed.id === nextDefault)) return;
+        defaultEditionId = nextDefault;
+        publicEditionIds.add(nextDefault);
+        renderEditionList();
+      });
+    }
+  }
+
   function renderEditionList() {
     if (!editionListEl) return;
     editionListEl.innerHTML = "";
     if (adminVisBar) adminVisBar.hidden = !isAdminUser;
+    if (isAdminUser) syncAdminDefaultSelect();
 
     getAvailableEditions().forEach((ed) => {
       const card = document.createElement("div");
@@ -354,9 +378,11 @@
       badge.className = "edition-option-badge";
       const isPublic = publicEditionIds.has(ed.id);
       const isDefault = ed.id === defaultEditionId;
-      badge.textContent = ed.id === activeEditionId
-        ? "当前使用"
-        : (isDefault ? "默认展陈" : (isAdminUser && !isPublic ? "仅管理员" : ed.badge));
+      badge.textContent = (ed.id === activeEditionId && isDefault)
+        ? "默认 · 当前使用"
+        : (ed.id === activeEditionId
+          ? "当前使用"
+          : (isDefault ? "默认展陈" : (isAdminUser && !isPublic ? "仅管理员" : ed.badge)));
       head.append(name, badge);
 
       const medium = document.createElement("p");
@@ -454,6 +480,7 @@
     saveVisBtn.addEventListener("click", async () => {
       const list = Array.from(publicEditionIds);
       if (!list.includes(defaultEditionId)) list.push(defaultEditionId);
+      saveVisBtn.disabled = true;
       try {
         const res = await fetch(`${ID_URL}/api/portal/editions`, {
           method: "POST",
@@ -465,10 +492,21 @@
           })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const resp = await res.json().catch(() => ({}));
+        if (Array.isArray(resp.visible_editions) && resp.visible_editions.length) {
+          publicEditionIds = new Set(resp.visible_editions);
+        }
+        if (resp.default_edition && editions.some((e) => e.id === resp.default_edition)) {
+          defaultEditionId = resp.default_edition;
+        }
+        renderEditionList();
+        applyEdition(activeEditionId, { persist: true, silent: true });
         const defName = getEditionById(defaultEditionId)?.name || defaultEditionId;
-        showToast(`已保存：访客可见 ${list.length} 套，默认展示「${defName}」`);
+        showToast(`已保存：访客可见 ${publicEditionIds.size} 套，默认展示「${defName}」`);
       } catch (err) {
         showToast(`保存失败（${err.message}），请确认已登录管理员账号`);
+      } finally {
+        saveVisBtn.disabled = false;
       }
     });
   }
@@ -518,6 +556,9 @@
       hasExplicitSelection = Boolean(urlEd || savedEd);
     } catch (e) {}
 
+    // Mount the initial edition skeleton immediately without blocking on remote API
+    applyEdition(activeEditionId, { persist: false, silent: true });
+
     try {
       const res = await fetch("prompts/manifest.json", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -527,6 +568,10 @@
         editions = data.editions;
         publicEditionIds = new Set(editions.filter((e) => e.public !== false).map((e) => e.id));
       }
+      if (!hasExplicitSelection && editions.some((e) => e.id === defaultEditionId)) {
+        activeEditionId = defaultEditionId;
+      }
+      applyEdition(activeEditionId, { persist: false, silent: true });
     } catch (e) {}
     try {
       const visRes = await fetch(`${ID_URL}/api/portal/editions`, { cache: "no-store" });

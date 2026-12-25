@@ -43,7 +43,7 @@ id/               独立统一身份服务（Python stdlib，部署静态站时�
 
 ## 管理员与访客的主题切换权限
 
-- **管理员登录（`role === "owner"`）**：可预览全部展陈主题，并在右上角「展陈 / Prompt」抽屉中勾选哪些主题对访客开放，一键保存至 `id.wayne-apps.online/api/portal/editions`。
+- **管理员登录（`role === "owner"`）**：可预览全部展陈主题，并在右上角「展陈 / Prompt」抽屉或 `id.wayne-apps.online/admin` 后台中设置「访客可见」主题及「默认主题」，一键保存至 `id.wayne-apps.online/api/portal/editions`。
 - **其他用户与未登录访客**：仅能看到并主动切换管理员已勾选开放的主题。
 
 ## 本地预览

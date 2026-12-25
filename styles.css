@@ -776,9 +776,7 @@ input {
 .bay-art {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(135deg, rgba(16, 34, 56, 0.56) 0%, rgba(16, 34, 56, 0.36) 55%, rgba(16, 34, 56, 0.62) 100%),
-    url("assets/art/01-woodblock-atelier/works-bay.jpg") center / cover no-repeat;
+  background: linear-gradient(135deg, rgba(16, 34, 56, 0.56) 0%, rgba(16, 34, 56, 0.36) 55%, rgba(16, 34, 56, 0.62) 100%);
   opacity: var(--art-opacity);
   pointer-events: none;
 }
@@ -1805,7 +1803,20 @@ input {
    ========================================================================== */
 @media (max-width: 900px) {
   .works-stage,
-  .lab-grid,
+  .lab-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .prompts-body {
+    grid-template-columns: 236px minmax(0, 1fr);
+  }
+
+  .pine-frame {
+    min-height: 360px;
+  }
+}
+
+@media (max-width: 760px) {
   .prompts-body {
     grid-template-columns: 1fr;
   }
@@ -1813,11 +1824,29 @@ input {
   .prompts-sidebar {
     border-right: 0;
     border-bottom: 1px solid var(--border-hairline);
-    max-height: 210px;
+    padding: 12px 14px;
+    gap: 10px;
+    max-height: none;
+    overflow-y: visible;
   }
 
-  .pine-frame {
-    min-height: 360px;
+  .edition-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .edition-option {
+    padding: 10px 11px;
+  }
+
+  .edition-option-head {
+    margin-bottom: 6px;
+  }
+
+  .edition-option-medium,
+  .prompts-sidebar-note {
+    display: none;
   }
 }
 
@@ -1936,6 +1965,32 @@ input {
     url("assets/art/03-cyanotype-archive/lab-cyanotype.webp") center 12% / cover no-repeat;
 }
 
+[data-edition="cyanotype-archive"] .pine-kicker {
+  background: rgba(248, 246, 240, 0.92);
+  color: #0e3a6e;
+}
+
+[data-edition="cyanotype-archive"] .lab-pill {
+  background: rgba(9, 34, 68, 0.58);
+  border-color: rgba(248, 246, 240, 0.42);
+  color: #f8f6f0;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+[data-edition="cyanotype-archive"] .lab-pill:hover {
+  background: rgba(9, 34, 68, 0.78);
+  border-color: rgba(248, 246, 240, 0.68);
+}
+
+[data-edition="cyanotype-archive"] .lab-pill.is-active {
+  background: #f8f6f0;
+  border-color: #f8f6f0;
+  color: #0e3a6e;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(4, 15, 32, 0.28);
+}
+
 [data-edition="cyanotype-archive"] .twilight-art {
   background:
     linear-gradient(to bottom, rgba(9, 34, 68, 0.26) 0%, rgba(9, 34, 68, 0.44) 100%),
@@ -2009,6 +2064,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -2066,6 +2122,46 @@ input {
   color: var(--ink-secondary);
 }
 
+.admin-default-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.admin-default-select {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-subtle);
+  color: var(--ink-primary);
+  font-size: 0.78rem;
+  font-family: inherit;
+}
+
+/* Prevent flash of default gallery sections before independent skeletons mount */
+[data-edition="cassette-riso"] #edition-stage,
+[data-edition="kinetic-obsidian"] #edition-stage {
+  min-height: calc(100vh - 140px);
+}
+
+[data-edition="cassette-riso"] #edition-stage > .hero,
+[data-edition="cassette-riso"] #edition-stage > .works-section,
+[data-edition="cassette-riso"] #edition-stage > .lab-section,
+[data-edition="cassette-riso"] #edition-stage > .twilight-section,
+[data-edition="kinetic-obsidian"] #edition-stage > .hero,
+[data-edition="kinetic-obsidian"] #edition-stage > .works-section,
+[data-edition="kinetic-obsidian"] #edition-stage > .lab-section,
+[data-edition="kinetic-obsidian"] #edition-stage > .twilight-section {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-art,
   .bay-art,
@@ -2094,7 +2190,7 @@ input {
 }
 
 [data-edition="woodblock-atelier"] .bay-art {
-  opacity: 0;
+  display: none;
 }
 
 [data-edition="woodblock-atelier"] .work-tab {
@@ -2135,7 +2231,10 @@ input {
   height: 148px;
   object-fit: contain;
   mix-blend-mode: multiply;
-  opacity: 0.94;
+  filter: brightness(1.04) contrast(1.04);
+  -webkit-mask-image: radial-gradient(closest-side, #000 58%, rgba(0, 0, 0, 0.75) 76%, transparent 98%);
+  mask-image: radial-gradient(closest-side, #000 58%, rgba(0, 0, 0, 0.75) 76%, transparent 98%);
+  opacity: 0.96;
   pointer-events: none;
   user-select: none;
   flex-shrink: 0;
@@ -4119,6 +4218,9 @@ input {
   width: 210px;
   height: 210px;
   mix-blend-mode: multiply;
+  filter: brightness(1.03) contrast(1.03);
+  -webkit-mask-image: radial-gradient(closest-side, #000 66%, rgba(0, 0, 0, 0.82) 82%, transparent 99%);
+  mask-image: radial-gradient(closest-side, #000 66%, rgba(0, 0, 0, 0.82) 82%, transparent 99%);
 }
 
 .riso-bench-desc {
@@ -4215,6 +4317,17 @@ input {
   max-width: 100%;
 }
 
+@media (max-width: 1080px) {
+  .riso-hero-copy {
+    max-width: min(460px, 58%);
+  }
+  .riso-hero-art {
+    background:
+      linear-gradient(90deg, rgba(246, 242, 233, 0.96) 0%, rgba(246, 242, 233, 0.92) 52%, rgba(246, 242, 233, 0.48) 70%, rgba(246, 242, 233, 0.04) 90%),
+      url("assets/art/04-cassette-riso/hero-cartridge-shelf.webp") right bottom / cover no-repeat;
+  }
+}
+
 @media (max-width: 960px) {
   .riso-console {
     display: flex;
@@ -4233,6 +4346,9 @@ input {
     min-height: 0;
     padding: 26px 0 96px;
     align-items: flex-start;
+  }
+  .riso-hero-copy {
+    max-width: 100%;
   }
   .riso-hero-art {
     background:
