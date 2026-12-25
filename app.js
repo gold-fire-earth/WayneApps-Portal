@@ -353,7 +353,10 @@
       const badge = document.createElement("span");
       badge.className = "edition-option-badge";
       const isPublic = publicEditionIds.has(ed.id);
-      badge.textContent = ed.id === activeEditionId ? "当前使用" : (isAdminUser && !isPublic ? "仅管理员" : ed.badge);
+      const isDefault = ed.id === defaultEditionId;
+      badge.textContent = ed.id === activeEditionId
+        ? "当前使用"
+        : (isDefault ? "默认展陈" : (isAdminUser && !isPublic ? "仅管理员" : ed.badge));
       head.append(name, badge);
 
       const medium = document.createElement("p");
@@ -372,15 +375,38 @@
       foot.append(dots);
 
       if (isAdminUser) {
-        const label = document.createElement("label");
-        label.className = "admin-vis-toggle";
-        label.addEventListener("click", (e) => e.stopPropagation());
+        const ctrls = document.createElement("div");
+        ctrls.className = "admin-card-ctrls";
+        ctrls.addEventListener("click", (e) => e.stopPropagation());
+
+        const defLabel = document.createElement("label");
+        defLabel.className = "admin-vis-toggle is-default-radio";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "admin-default-edition";
+        radio.checked = isDefault;
+        radio.addEventListener("change", () => {
+          if (radio.checked) {
+            defaultEditionId = ed.id;
+            publicEditionIds.add(ed.id);
+            renderEditionList();
+          }
+        });
+        const defTxt = document.createElement("span");
+        defTxt.textContent = "默认";
+        defLabel.append(radio, defTxt);
+
+        const visLabel = document.createElement("label");
+        visLabel.className = "admin-vis-toggle";
         const cb = document.createElement("input");
         cb.type = "checkbox";
         cb.checked = isPublic;
         cb.addEventListener("change", () => {
           if (cb.checked) {
             publicEditionIds.add(ed.id);
+          } else if (ed.id === defaultEditionId) {
+            cb.checked = true;
+            showToast("默认展示主题必须对访客可见，请先将其他主题设为默认");
           } else if (publicEditionIds.size > 1) {
             publicEditionIds.delete(ed.id);
           } else {
@@ -390,9 +416,11 @@
           renderEditionList();
         });
         const txt = document.createElement("span");
-        txt.textContent = "访客可见";
-        label.append(cb, txt);
-        foot.append(label);
+        txt.textContent = "可见";
+        visLabel.append(cb, txt);
+
+        ctrls.append(defLabel, visLabel);
+        foot.append(ctrls);
       }
 
       card.append(head, medium, foot);
@@ -414,7 +442,8 @@
   function enforceVisibleEdition() {
     const allowed = getAvailableEditions();
     if (!allowed.some((ed) => ed.id === activeEditionId)) {
-      applyEdition(allowed[0].id, { persist: false, silent: true });
+      const fallback = allowed.find((ed) => ed.id === defaultEditionId) || allowed[0];
+      applyEdition(fallback.id, { persist: false, silent: true });
     } else {
       renderEditionList();
       buildCommandItems();
@@ -424,15 +453,20 @@
   if (saveVisBtn) {
     saveVisBtn.addEventListener("click", async () => {
       const list = Array.from(publicEditionIds);
+      if (!list.includes(defaultEditionId)) list.push(defaultEditionId);
       try {
         const res = await fetch(`${ID_URL}/api/portal/editions`, {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ visible_editions: list })
+          body: JSON.stringify({
+            visible_editions: list,
+            default_edition: defaultEditionId
+          })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        showToast(`已保存：当前对访客开放 ${list.length} 套展陈主题`);
+        const defName = getEditionById(defaultEditionId)?.name || defaultEditionId;
+        showToast(`已保存：访客可见 ${list.length} 套，默认展示「${defName}」`);
       } catch (err) {
         showToast(`保存失败（${err.message}），请确认已登录管理员账号`);
       }
@@ -477,6 +511,13 @@
   }
 
   async function loadPromptManifest() {
+    let hasExplicitSelection = false;
+    try {
+      const urlEd = new URLSearchParams(window.location.search).get("edition");
+      const savedEd = localStorage.getItem(EDITION_STORAGE_KEY);
+      hasExplicitSelection = Boolean(urlEd || savedEd);
+    } catch (e) {}
+
     try {
       const res = await fetch("prompts/manifest.json", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -493,6 +534,10 @@
         const visData = await visRes.json();
         if (Array.isArray(visData.visible_editions) && visData.visible_editions.length) {
           publicEditionIds = new Set(visData.visible_editions);
+        }
+        if (visData.default_edition && editions.some((e) => e.id === visData.default_edition)) {
+          defaultEditionId = visData.default_edition;
+          if (!hasExplicitSelection) activeEditionId = defaultEditionId;
         }
       }
     } catch (e) {}
@@ -1305,13 +1350,17 @@
   };
 
   /* -------------------------------------------------------------------------
-   * 7.5 Edition 04 Interactive Cassette Console (Slow Tactile Insert + Auto 8-Bit BGM)
+   * 7.5 Edition 04 Hardware Desk (Cartridge Case Carousel + 4-Stage Swap + Per-Cart BGM)
    * ------------------------------------------------------------------------- */
   let insertedCartId = null;
+  let focusedCartIndex = 0;
   let audioCtx = null;
-  let insertSeqTimer = null;
+  let swapTimers = [];
   let risoBgmAudio = null;
+  let currentBgmSrc = "";
   let bgmFadeRaf = null;
+  let staticNodes = null;
+  let risoKeyHandler = null;
   const BGM_MUTE_KEY = "wayne_riso_bgm_muted";
   const BGM_TARGET_VOL = 0.36;
   const MYSTERY_COVER = "assets/art/04-cassette-riso/cart-mystery.webp";
@@ -1320,6 +1369,17 @@
   try {
     risoBgmMuted = localStorage.getItem(BGM_MUTE_KEY) === "1";
   } catch (e) {}
+
+  function clearSwapTimers() {
+    swapTimers.forEach((id) => clearTimeout(id));
+    swapTimers = [];
+  }
+
+  function scheduleSwap(fn, ms) {
+    const id = setTimeout(fn, ms);
+    swapTimers.push(id);
+    return id;
+  }
 
   function ensureAudioCtx() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1343,8 +1403,33 @@
       if (!ctx) return;
       const now = ctx.currentTime;
 
-      if (type === "insert") {
-        // 1) Slow, sustained plastic rail slide ("嚓————", 0 -> 390ms)
+      if (type === "tick") {
+        // Crisp 14ms mechanical plastic ratchet click for cartridge case browsing
+        const click = ctx.createBufferSource();
+        click.buffer = createNoiseBuffer(ctx, 0.016);
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 2150;
+        bp.Q.value = 2.4;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
+        click.connect(bp).connect(gain).connect(ctx.destination);
+        click.start(now);
+        click.stop(now + 0.016);
+
+        const body = ctx.createOscillator();
+        const bodyGain = ctx.createGain();
+        body.type = "triangle";
+        body.frequency.setValueAtTime(860, now);
+        body.frequency.exponentialRampToValueAtTime(340, now + 0.014);
+        bodyGain.gain.setValueAtTime(0.055, now);
+        bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
+        body.connect(bodyGain).connect(ctx.destination);
+        body.start(now);
+        body.stop(now + 0.016);
+      } else if (type === "insert") {
+        // 1) Slow plastic rail slide ("嚓————", 0 -> 390ms)
         const slideSrc = ctx.createBufferSource();
         slideSrc.buffer = createNoiseBuffer(ctx, 0.42);
         const slideBp = ctx.createBiquadFilter();
@@ -1389,11 +1474,11 @@
           snap.start(now + t);
           snap.stop(now + t + 0.022);
         });
-
-        // 3) Crisp handheld 8-bit boot chime ("叮—咚", 545ms -> 620ms)
+      } else if (type === "chime") {
+        // Crisp handheld 8-bit boot chime ("叮—咚")
         [
-          { t: 0.545, freq: 1046.5, dur: 0.08 },
-          { t: 0.620, freq: 1567.98, dur: 0.19 }
+          { t: 0.0, freq: 1046.5, dur: 0.08 },
+          { t: 0.075, freq: 1567.98, dur: 0.19 }
         ].forEach(({ t, freq, dur }) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -1406,14 +1491,14 @@
           osc.stop(now + t + dur + 0.01);
         });
       } else {
-        // Spring eject snap + gentle rail slide out ("啪嗒—嚓")
+        // Spring eject snap + gentle upward rail slide ("啪嗒—嚓")
         const snap = ctx.createBufferSource();
         snap.buffer = createNoiseBuffer(ctx, 0.025);
         const hp = ctx.createBiquadFilter();
         hp.type = "highpass";
         hp.frequency.value = 2400;
         const snapGain = ctx.createGain();
-        snapGain.gain.setValueAtTime(0.14, now);
+        snapGain.gain.setValueAtTime(0.15, now);
         snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
         snap.connect(hp).connect(snapGain).connect(ctx.destination);
         snap.start(now);
@@ -1422,30 +1507,99 @@
         const spring = ctx.createOscillator();
         const springGain = ctx.createGain();
         spring.type = "triangle";
-        spring.frequency.setValueAtTime(230, now + 0.01);
-        spring.frequency.exponentialRampToValueAtTime(86, now + 0.085);
-        springGain.gain.setValueAtTime(0.11, now + 0.01);
-        springGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        spring.frequency.setValueAtTime(240, now + 0.01);
+        spring.frequency.exponentialRampToValueAtTime(84, now + 0.095);
+        springGain.gain.setValueAtTime(0.12, now + 0.01);
+        springGain.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
         spring.connect(springGain).connect(ctx.destination);
         spring.start(now + 0.01);
-        spring.stop(now + 0.095);
+        spring.stop(now + 0.105);
       }
     } catch (e) {}
   }
 
-  function ensureRisoBgm() {
+  function startMysteryStatic() {
+    try {
+      stopMysteryStatic(true);
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = createNoiseBuffer(ctx, 2.2);
+      noise.loop = true;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1280;
+      bp.Q.value = 1.15;
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.0001, now);
+      noiseGain.gain.linearRampToValueAtTime(0.028, now + 0.28);
+
+      const hum = ctx.createOscillator();
+      hum.type = "sine";
+      hum.frequency.value = 62;
+      const humGain = ctx.createGain();
+      humGain.gain.setValueAtTime(0.0001, now);
+      humGain.gain.linearRampToValueAtTime(0.014, now + 0.28);
+
+      noise.connect(bp).connect(noiseGain).connect(ctx.destination);
+      hum.connect(humGain).connect(ctx.destination);
+      noise.start(now);
+      hum.start(now);
+      staticNodes = { noise, hum, noiseGain, humGain };
+    } catch (e) {}
+  }
+
+  function stopMysteryStatic(immediate = false) {
+    if (!staticNodes) return;
+    const nodes = staticNodes;
+    staticNodes = null;
+    try {
+      const ctx = audioCtx;
+      if (ctx && !immediate) {
+        const now = ctx.currentTime;
+        nodes.noiseGain.gain.cancelScheduledValues(now);
+        nodes.humGain.gain.cancelScheduledValues(now);
+        nodes.noiseGain.gain.setValueAtTime(nodes.noiseGain.gain.value, now);
+        nodes.humGain.gain.setValueAtTime(nodes.humGain.gain.value, now);
+        nodes.noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        nodes.humGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        setTimeout(() => {
+          try { nodes.noise.stop(); } catch (e) {}
+          try { nodes.hum.stop(); } catch (e) {}
+        }, 160);
+      } else {
+        try { nodes.noise.stop(); } catch (e) {}
+        try { nodes.hum.stop(); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
+  function ensureRisoBgm(src) {
     if (!risoBgmAudio) {
-      risoBgmAudio = new Audio("assets/audio/04-cassette-bgm.mp3");
+      risoBgmAudio = new Audio();
       risoBgmAudio.loop = true;
       risoBgmAudio.preload = "none";
       risoBgmAudio.volume = 0;
+    }
+    if (src && currentBgmSrc !== src) {
+      currentBgmSrc = src;
+      risoBgmAudio.src = src;
+      risoBgmAudio.currentTime = 0;
     }
     return risoBgmAudio;
   }
 
   function fadeRisoBgm(targetVol, durationMs, onDone) {
     if (bgmFadeRaf) cancelAnimationFrame(bgmFadeRaf);
-    const audio = ensureRisoBgm();
+    if (!risoBgmAudio) {
+      if (onDone) onDone();
+      return;
+    }
+    const audio = risoBgmAudio;
     const startVol = audio.volume;
     const startTime = performance.now();
     const step = (now) => {
@@ -1461,15 +1615,22 @@
     bgmFadeRaf = requestAnimationFrame(step);
   }
 
-  function playRisoBgm() {
-    if (risoBgmMuted || activeEditionId !== "cassette-riso") return;
-    const audio = ensureRisoBgm();
-    const p = audio.play();
-    if (p && typeof p.catch === "function") p.catch(() => {});
-    fadeRisoBgm(BGM_TARGET_VOL, 480);
+  function playCartBgm(cart) {
+    if (risoBgmMuted || activeEditionId !== "cassette-riso" || !cart) return;
+    if (cart.bgm) {
+      stopMysteryStatic(true);
+      const audio = ensureRisoBgm(cart.bgm);
+      audio.currentTime = 0;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+      fadeRisoBgm(BGM_TARGET_VOL, 420);
+    } else {
+      stopRisoBgmOnly(true);
+      startMysteryStatic();
+    }
   }
 
-  function stopRisoBgm(immediate = false) {
+  function stopRisoBgmOnly(immediate = false) {
     if (!risoBgmAudio) return;
     if (immediate) {
       if (bgmFadeRaf) cancelAnimationFrame(bgmFadeRaf);
@@ -1478,12 +1639,17 @@
       risoBgmAudio.currentTime = 0;
       return;
     }
-    fadeRisoBgm(0, 260, () => {
+    fadeRisoBgm(0, 220, () => {
       if (risoBgmAudio) {
         risoBgmAudio.pause();
         risoBgmAudio.currentTime = 0;
       }
     });
+  }
+
+  function stopAllRisoAudio(immediate = false) {
+    stopRisoBgmOnly(immediate);
+    stopMysteryStatic(immediate);
   }
 
   function getRisoCartridges() {
@@ -1494,6 +1660,7 @@
       enName: t.enName || "",
       slogan: t.slogan || t.highlights || t.desc || "",
       cover: t.cover || MYSTERY_COVER,
+      bgm: t.bgm || "",
       host: cleanHost(t.url),
       url: t.status === "live" && t.url ? t.url : "",
       badge: t.status === "live" ? "LIVE" : "SOON",
@@ -1508,6 +1675,7 @@
         enName: "Mystery Prototype",
         slogan: "零信息好奇心小实验 · 神秘封存研发中",
         cover: MYSTERY_COVER,
+        bgm: "",
         host: "SECRET CARTRIDGE",
         url: "",
         badge: "开发中",
@@ -1521,6 +1689,7 @@
         enName: "AI Designer Doll",
         slogan: "AI 潮牌棉花娃娃 · Ver. 0.2 即将解封上线",
         cover: MYSTERY_COVER,
+        bgm: "",
         host: "即将上线 · 纯玩零门槛",
         url: "",
         badge: "即将上线",
@@ -1535,12 +1704,23 @@
     const rackEl = document.getElementById("riso-rack");
     const slotEl = document.getElementById("riso-slot");
     if (!rackEl || !slotEl) {
-      clearTimeout(insertSeqTimer);
-      stopRisoBgm(true);
+      clearSwapTimers();
+      stopAllRisoAudio(true);
+      if (risoKeyHandler) {
+        window.removeEventListener("keydown", risoKeyHandler);
+        risoKeyHandler = null;
+      }
       return;
     }
 
     const carts = getRisoCartridges();
+    if (!carts.length) return;
+    if (focusedCartIndex >= carts.length) focusedCartIndex = 0;
+
+    const caseIndexEl = document.getElementById("riso-case-index");
+    const prevBtn = document.getElementById("riso-prev-btn");
+    const nextBtn = document.getElementById("riso-next-btn");
+    const insertFocusedBtn = document.getElementById("riso-insert-focused-btn");
     const ledEl = document.getElementById("riso-led");
     const stateEl = document.getElementById("riso-slot-state");
     const audioBtn = document.getElementById("riso-audio-btn");
@@ -1552,7 +1732,10 @@
     const randomBtn = document.getElementById("riso-random-btn");
     const crtScreen = document.getElementById("riso-crt-screen");
     const crtIdle = document.getElementById("riso-crt-idle");
+    const crtReading = document.getElementById("riso-crt-reading");
+    const crtReadName = document.getElementById("riso-crt-read-name");
     const crtLoaded = document.getElementById("riso-crt-loaded");
+    const crtPwr = document.getElementById("riso-crt-pwr");
     const crtHost = document.getElementById("riso-crt-host");
     const crtBadge = document.getElementById("riso-crt-badge");
     const crtCover = document.getElementById("riso-crt-cover");
@@ -1563,35 +1746,96 @@
     const launchBtn = document.getElementById("riso-launch-btn");
     const labBadge = document.getElementById("riso-lab-badge");
 
+    function getActiveCart() {
+      return carts.find((c) => c.id === insertedCartId) || null;
+    }
+
     function syncAudioBtn() {
       if (!audioBtn) return;
-      const isPlaying = !risoBgmMuted && Boolean(insertedCartId);
-      audioBtn.textContent = risoBgmMuted ? "♪ 静音" : (isPlaying ? "♪ 8-BIT" : "♪ 待机");
-      audioBtn.dataset.mode = risoBgmMuted ? "off" : (isPlaying ? "8bit" : "ready");
+      const active = getActiveCart();
+      if (risoBgmMuted) {
+        audioBtn.textContent = "♪ 静音";
+        audioBtn.dataset.mode = "off";
+      } else if (active) {
+        audioBtn.textContent = active.bgm ? "♪ 8-BIT" : "≈ 调频杂音";
+        audioBtn.dataset.mode = active.bgm ? "8bit" : "tape";
+      } else {
+        audioBtn.textContent = "♪ 待机";
+        audioBtn.dataset.mode = "ready";
+      }
       audioBtn.setAttribute("aria-pressed", !risoBgmMuted ? "true" : "false");
     }
 
-    if (audioBtn) {
-      syncAudioBtn();
-      audioBtn.onclick = () => {
-        risoBgmMuted = !risoBgmMuted;
-        try {
-          localStorage.setItem(BGM_MUTE_KEY, risoBgmMuted ? "1" : "0");
-        } catch (e) {}
-        if (risoBgmMuted) {
-          stopRisoBgm(false);
-        } else if (insertedCartId) {
-          playRisoBgm();
+    function syncCaseUI(scrollIntoView = false) {
+      const pad = (n) => String(n).padStart(2, "0");
+      if (caseIndexEl) caseIndexEl.textContent = `${pad(focusedCartIndex + 1)} / ${pad(carts.length)}`;
+      const focusedCart = carts[focusedCartIndex];
+      if (insertFocusedBtn && focusedCart) {
+        const isAlreadyLoaded = focusedCart.id === insertedCartId;
+        insertFocusedBtn.textContent = isAlreadyLoaded
+          ? `⏏ 退回「${focusedCart.name}」`
+          : `⬇ 插入「${focusedCart.name}」`;
+      }
+      rackEl.querySelectorAll(".riso-slot-cell").forEach((cell, idx) => {
+        const isFocused = idx === focusedCartIndex;
+        const isLoaded = cell.dataset.cartId === insertedCartId;
+        cell.classList.toggle("is-focused", isFocused);
+        cell.classList.toggle("is-slot-empty", isLoaded);
+        const btn = cell.querySelector(".riso-cart");
+        if (btn) {
+          btn.classList.toggle("is-loaded", isLoaded);
+          btn.setAttribute("aria-pressed", isLoaded ? "true" : "false");
         }
-        syncAudioBtn();
-      };
+        if (isFocused && scrollIntoView) {
+          cell.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest", inline: "center" });
+        }
+      });
+    }
+
+    function focusCart(index, { playTick = true, scroll = true } = {}) {
+      focusedCartIndex = ((index % carts.length) + carts.length) % carts.length;
+      if (playTick) playCartSound("tick");
+      syncCaseUI(scroll);
+    }
+
+    function showCrtIdle() {
+      if (ledEl) ledEl.classList.remove("is-on");
+      if (crtPwr) crtPwr.classList.remove("is-on");
+      if (crtIdle) crtIdle.hidden = false;
+      if (crtReading) crtReading.hidden = true;
+      if (crtLoaded) crtLoaded.hidden = true;
+      if (launchBtn) launchBtn.hidden = true;
+      if (labBadge) labBadge.hidden = true;
+    }
+
+    function showCrtReading(cart) {
+      if (ledEl) ledEl.classList.add("is-on");
+      if (crtPwr) crtPwr.classList.add("is-on");
+      if (crtIdle) crtIdle.hidden = true;
+      if (crtLoaded) crtLoaded.hidden = true;
+      if (crtReading) {
+        crtReading.hidden = false;
+        const bar = crtReading.querySelector(".riso-read-bar span");
+        if (bar) {
+          bar.style.animation = "none";
+          void bar.offsetWidth;
+          bar.style.animation = "";
+        }
+      }
+      if (crtReadName) {
+        crtReadName.textContent = cart.bgm
+          ? `正在读取《${cart.name}》封绘与专属 8-bit 音轨…`
+          : `正在扫描神秘卡带《${cart.name}》频段信号…`;
+      }
     }
 
     function applyCrtLoaded(activeCart, triggerBoot) {
       if (ledEl) ledEl.classList.add("is-on");
+      if (crtPwr) crtPwr.classList.add("is-on");
       if (stateEl) stateEl.textContent = `LOADED · ${activeCart.code}`;
       if (ejectBtn) ejectBtn.disabled = false;
       if (crtIdle) crtIdle.hidden = true;
+      if (crtReading) crtReading.hidden = true;
       if (crtLoaded) crtLoaded.hidden = false;
       if (crtHost) crtHost.textContent = activeCart.host;
       if (crtBadge) crtBadge.textContent = activeCart.badge;
@@ -1628,85 +1872,166 @@
       syncAudioBtn();
     }
 
-    function syncConsoleView(triggerBoot = false) {
-      clearTimeout(insertSeqTimer);
-      const activeCart = carts.find((c) => c.id === insertedCartId) || null;
-      rackEl.querySelectorAll(".riso-cart").forEach((btn) => {
-        const isLoaded = btn.dataset.cartId === insertedCartId;
-        btn.classList.toggle("is-loaded", isLoaded);
-        btn.setAttribute("aria-pressed", isLoaded ? "true" : "false");
-      });
+    function runInsertSequence(targetCart) {
+      const targetIdx = carts.findIndex((c) => c.id === targetCart.id);
+      if (targetIdx >= 0) {
+        focusedCartIndex = targetIdx;
+        syncCaseUI(true);
+      }
 
-      if (activeCart) {
+      // Stage: DRAWING from storage box
+      const cell = rackEl.querySelector(`.riso-slot-cell[data-cart-id="${targetCart.id}"]`);
+      if (cell) cell.classList.add("is-drawing");
+      if (stateEl) stateEl.textContent = `DRAWING · 取出 ${targetCart.name}…`;
+      if (ejectBtn) ejectBtn.disabled = true;
+
+      scheduleSwap(() => {
+        if (cell) cell.classList.remove("is-drawing");
+        insertedCartId = targetCart.id;
+        syncCaseUI(false);
+
+        // Stage: INSERTING into reader deck
         slotEl.classList.add("is-loaded");
         if (insertedEl) {
           insertedEl.hidden = false;
-          insertedEl.dataset.tone = activeCart.tone;
-          insertedEl.classList.remove("is-inserting");
+          insertedEl.dataset.tone = targetCart.tone;
+          insertedEl.classList.remove("is-ejecting", "is-inserting");
           void insertedEl.offsetWidth;
           insertedEl.classList.add("is-inserting");
         }
         if (insertedThumbEl) {
-          insertedThumbEl.src = activeCart.cover;
-          insertedThumbEl.alt = activeCart.name;
+          insertedThumbEl.src = targetCart.cover;
+          insertedThumbEl.alt = targetCart.name;
         }
-        if (insertedCodeEl) insertedCodeEl.textContent = activeCart.code;
-        if (insertedTitleEl) insertedTitleEl.textContent = activeCart.name;
+        if (insertedCodeEl) insertedCodeEl.textContent = targetCart.code;
+        if (insertedTitleEl) insertedTitleEl.textContent = targetCart.name;
+        if (stateEl) stateEl.textContent = "INSERTING · 缓缓插卡中…";
+        playCartSound("insert");
 
-        if (triggerBoot) {
-          if (ledEl) ledEl.classList.remove("is-on");
-          if (stateEl) stateEl.textContent = "INSERTING · 缓缓插卡中…";
-          if (ejectBtn) ejectBtn.disabled = true;
-          insertSeqTimer = setTimeout(() => {
-            if (insertedCartId !== activeCart.id) return;
-            applyCrtLoaded(activeCart, true);
-            playRisoBgm();
-          }, 490);
-        } else {
-          applyCrtLoaded(activeCart, false);
-        }
-      } else {
-        slotEl.classList.remove("is-loaded");
-        if (ledEl) ledEl.classList.remove("is-on");
-        if (stateEl) stateEl.textContent = "STANDBY · 等待插卡";
-        if (insertedEl) insertedEl.hidden = true;
-        if (ejectBtn) ejectBtn.disabled = true;
-        if (crtIdle) crtIdle.hidden = false;
-        if (crtLoaded) crtLoaded.hidden = true;
-        if (launchBtn) launchBtn.hidden = true;
-        if (labBadge) labBadge.hidden = true;
-        syncAudioBtn();
-      }
+        // Stage: READING on CRT
+        scheduleSwap(() => {
+          if (insertedCartId !== targetCart.id) return;
+          if (stateEl) stateEl.textContent = "READING · 正在读盘…";
+          showCrtReading(targetCart);
+
+          // Stage: LOADED + Chime + Per-Cartridge BGM / Mystery Static
+          scheduleSwap(() => {
+            if (insertedCartId !== targetCart.id) return;
+            playCartSound("chime");
+            applyCrtLoaded(targetCart, true);
+            playCartBgm(targetCart);
+          }, 340);
+        }, 540);
+      }, 170);
     }
 
-    function insertCart(id) {
+    function selectOrSwapCart(id) {
+      const target = carts.find((c) => c.id === id);
+      if (!target) return;
       if (insertedCartId === id) {
         ejectCart();
         return;
       }
-      insertedCartId = id;
-      playCartSound("insert");
-      syncConsoleView(true);
+
+      clearSwapTimers();
+      rackEl.querySelectorAll(".riso-slot-cell.is-drawing").forEach((el) => el.classList.remove("is-drawing"));
+
+      if (insertedCartId) {
+        // Stage 1: EJECTING old cart -> immediately cut old BGM!
+        stopAllRisoAudio(true);
+        playCartSound("eject");
+        showCrtIdle();
+        if (stateEl) stateEl.textContent = "EJECTING · 旧卡退回归位…";
+        if (ejectBtn) ejectBtn.disabled = true;
+        if (insertedEl && !insertedEl.hidden) {
+          insertedEl.classList.remove("is-inserting", "is-ejecting");
+          void insertedEl.offsetWidth;
+          insertedEl.classList.add("is-ejecting");
+        }
+        scheduleSwap(() => {
+          slotEl.classList.remove("is-loaded");
+          if (insertedEl) {
+            insertedEl.hidden = true;
+            insertedEl.classList.remove("is-ejecting");
+          }
+          insertedCartId = null;
+          syncCaseUI(false);
+          syncAudioBtn();
+          runInsertSequence(target);
+        }, 350);
+      } else {
+        runInsertSequence(target);
+      }
     }
 
     function ejectCart() {
       if (!insertedCartId) return;
-      clearTimeout(insertSeqTimer);
-      insertedCartId = null;
+      clearSwapTimers();
+      stopAllRisoAudio(true);
       playCartSound("eject");
-      stopRisoBgm(false);
-      syncConsoleView(false);
+      showCrtIdle();
+      if (stateEl) stateEl.textContent = "EJECTING · 退卡归位中…";
+      if (ejectBtn) ejectBtn.disabled = true;
+      if (insertedEl && !insertedEl.hidden) {
+        insertedEl.classList.remove("is-inserting", "is-ejecting");
+        void insertedEl.offsetWidth;
+        insertedEl.classList.add("is-ejecting");
+      }
+      scheduleSwap(() => {
+        slotEl.classList.remove("is-loaded");
+        if (insertedEl) {
+          insertedEl.hidden = true;
+          insertedEl.classList.remove("is-ejecting");
+        }
+        insertedCartId = null;
+        if (stateEl) stateEl.textContent = "STANDBY · 等待插卡";
+        syncCaseUI(false);
+        syncAudioBtn();
+      }, 320);
+    }
+
+    if (audioBtn) {
+      syncAudioBtn();
+      audioBtn.onclick = () => {
+        risoBgmMuted = !risoBgmMuted;
+        try {
+          localStorage.setItem(BGM_MUTE_KEY, risoBgmMuted ? "1" : "0");
+        } catch (e) {}
+        if (risoBgmMuted) {
+          stopAllRisoAudio(false);
+        } else {
+          const active = getActiveCart();
+          if (active) playCartBgm(active);
+        }
+        syncAudioBtn();
+      };
     }
 
     rackEl.innerHTML = "";
-    carts.forEach((cart) => {
+    carts.forEach((cart, idx) => {
+      const cell = document.createElement("div");
+      cell.className = "riso-slot-cell";
+      cell.dataset.cartId = cart.id;
+      cell.setAttribute("role", "listitem");
+
+      const recess = document.createElement("button");
+      recess.type = "button";
+      recess.className = "riso-case-recess";
+      recess.innerHTML = `
+        <span class="riso-recess-code">${cart.code}</span>
+        <span class="riso-recess-state">已插入主机</span>
+        <span class="riso-recess-hint">点击退回卡盒</span>
+      `;
+      recess.addEventListener("click", () => {
+        if (insertedCartId === cart.id) ejectCart();
+      });
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "riso-cart";
       btn.dataset.cartId = cart.id;
       btn.dataset.tone = cart.tone;
       btn.draggable = true;
-      btn.setAttribute("role", "listitem");
       btn.innerHTML = `
         <span class="riso-cart-top" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="riso-cart-art">
@@ -1718,14 +2043,43 @@
           <strong class="riso-cart-name">${cart.name}</strong>
         </span>
       `;
-      btn.addEventListener("click", () => insertCart(cart.id));
+      btn.addEventListener("click", () => {
+        focusedCartIndex = idx;
+        selectOrSwapCart(cart.id);
+      });
       btn.addEventListener("dragstart", (e) => {
         e.dataTransfer?.setData("text/plain", cart.id);
         btn.classList.add("is-dragging");
       });
       btn.addEventListener("dragend", () => btn.classList.remove("is-dragging"));
-      rackEl.append(btn);
+
+      cell.append(recess, btn);
+      rackEl.append(cell);
     });
+
+    if (prevBtn) prevBtn.onclick = () => focusCart(focusedCartIndex - 1);
+    if (nextBtn) nextBtn.onclick = () => focusCart(focusedCartIndex + 1);
+    if (insertFocusedBtn) {
+      insertFocusedBtn.onclick = () => {
+        const target = carts[focusedCartIndex];
+        if (target) selectOrSwapCart(target.id);
+      };
+    }
+
+    if (risoKeyHandler) window.removeEventListener("keydown", risoKeyHandler);
+    risoKeyHandler = (e) => {
+      if (activeEditionId !== "cassette-riso") return;
+      if (e.target && e.target.closest("input, textarea, [contenteditable='true']")) return;
+      if (cmdBackdrop?.classList.contains("open") || promptsBackdrop?.classList.contains("open") || idBackdrop?.classList.contains("open")) return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        focusCart(focusedCartIndex - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        focusCart(focusedCartIndex + 1);
+      }
+    };
+    window.addEventListener("keydown", risoKeyHandler);
 
     if (!slotEl.dataset.bound) {
       slotEl.dataset.bound = "1";
@@ -1738,7 +2092,7 @@
         e.preventDefault();
         slotEl.classList.remove("is-dragover");
         const id = e.dataTransfer?.getData("text/plain");
-        if (id) insertCart(id);
+        if (id) selectOrSwapCart(id);
       });
     }
 
@@ -1747,11 +2101,34 @@
       randomBtn.onclick = () => {
         const pool = carts.filter((c) => c.id !== insertedCartId);
         const pick = pool[Math.floor(Math.random() * pool.length)] || carts[0];
-        if (pick) insertCart(pick.id);
+        if (pick) selectOrSwapCart(pick.id);
       };
     }
 
-    syncConsoleView(false);
+    // Restore initial visual state
+    const existing = getActiveCart();
+    if (existing) {
+      slotEl.classList.add("is-loaded");
+      if (insertedEl) {
+        insertedEl.hidden = false;
+        insertedEl.dataset.tone = existing.tone;
+      }
+      if (insertedThumbEl) {
+        insertedThumbEl.src = existing.cover;
+        insertedThumbEl.alt = existing.name;
+      }
+      if (insertedCodeEl) insertedCodeEl.textContent = existing.code;
+      if (insertedTitleEl) insertedTitleEl.textContent = existing.name;
+      applyCrtLoaded(existing, false);
+    } else {
+      slotEl.classList.remove("is-loaded");
+      if (insertedEl) insertedEl.hidden = true;
+      if (stateEl) stateEl.textContent = "STANDBY · 等待插卡";
+      if (ejectBtn) ejectBtn.disabled = true;
+      showCrtIdle();
+    }
+    syncCaseUI(false);
+    syncAudioBtn();
   }
 
   /* Subtle Single-Stroke Scroll Drift & Parallax (no rubbery rebound, prefers-reduced-motion aware) */

@@ -15,6 +15,7 @@
       "highlights": "三级解析流水线 · 三时间口径统计 · AES 加密原件包导出",
       "slogan": "票据吞噬机 · 拖进 PDF/截图自动归档核对",
       "cover": "assets/art/04-cassette-riso/cart-fapiaohe.webp",
+      "bgm": "assets/audio/bgm-fapiaohe.mp3",
       "order": 10
     },
     {
@@ -31,6 +32,7 @@
       "highlights": "离线优先 · Mifflin-St Jeor 预算 · 跨页七天趋势",
       "slogan": "元气补给站 · 饮食运动与蛋白缺口一页记",
       "cover": "assets/art/04-cassette-riso/cart-rike.webp",
+      "bgm": "assets/audio/bgm-rike.mp3",
       "order": 20
     }
   ]

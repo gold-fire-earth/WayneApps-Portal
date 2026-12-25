@@ -454,7 +454,11 @@ class App:
                 ("Cache-Control", "no-store")] + self._cors(headers)
         row = self.db.execute("SELECT value FROM portal_settings WHERE key='visible_editions'").fetchone()
         editions = json.loads(row["value"]) if row else None
-        return 200, base, json.dumps({"visible_editions": editions}, ensure_ascii=False)
+        def_row = self.db.execute("SELECT value FROM portal_settings WHERE key='default_edition'").fetchone()
+        default_ed = def_row["value"] if def_row else None
+        if editions and default_ed and default_ed not in editions:
+            default_ed = editions[0]
+        return 200, base, json.dumps({"visible_editions": editions, "default_edition": default_ed}, ensure_ascii=False)
 
     def portal_editions_post(self, body, ck, headers):
         base = [("Content-Type", "application/json; charset=utf-8"),
@@ -470,17 +474,29 @@ class App:
             if not isinstance(editions, list) or not editions or not all(isinstance(x, str) and x.strip() for x in editions):
                 return 400, base, json.dumps({"error": "invalid_editions"})
             cleaned = [x.strip() for x in editions]
+            req_default = payload.get("default_edition")
+            if isinstance(req_default, str) and req_default.strip() in cleaned:
+                default_ed = req_default.strip()
+            else:
+                prev_row = self.db.execute("SELECT value FROM portal_settings WHERE key='default_edition'").fetchone()
+                default_ed = prev_row["value"] if (prev_row and prev_row["value"] in cleaned) else cleaned[0]
         except Exception:
             return 400, base, json.dumps({"error": "invalid_json"})
+        ts = now()
         self.db.execute(
             "INSERT INTO portal_settings (key, value, updated_at) VALUES ('visible_editions', ?, ?) "
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
-            (json.dumps(cleaned, ensure_ascii=False), now()),
+            (json.dumps(cleaned, ensure_ascii=False), ts),
+        )
+        self.db.execute(
+            "INSERT INTO portal_settings (key, value, updated_at) VALUES ('default_edition', ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (default_ed, ts),
         )
         self.db.commit()
-        self.audit("portal_editions", me["id"], ",".join(cleaned))
+        self.audit("portal_editions", me["id"], f"{','.join(cleaned)}|default={default_ed}")
         self.db.commit()
-        return 200, base, json.dumps({"ok": True, "visible_editions": cleaned}, ensure_ascii=False)
+        return 200, base, json.dumps({"ok": True, "visible_editions": cleaned, "default_edition": default_ed}, ensure_ascii=False)
 
     def _safe_next(self, target):
         target = (target or "").strip()

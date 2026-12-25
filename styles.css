@@ -1967,13 +1967,25 @@ input {
   display: block;
 }
 
+.admin-card-ctrls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .admin-vis-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.74rem;
+  gap: 4px;
+  font-size: 0.72rem;
   color: var(--ink-secondary);
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-vis-toggle.is-default-radio {
+  color: var(--accent-cinnabar);
+  font-weight: 600;
 }
 
 .admin-visibility-bar {
@@ -2938,16 +2950,185 @@ input {
   font-size: 0.72rem;
 }
 
-/* Step 1: Tactile Modular Cartridge Shelf */
-.riso-rack {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+/* Step 1: Collector's Cartridge Storage Box (Scalable Horizontal Carousel for 4+ Carts) */
+.riso-case {
   margin-bottom: 24px;
+  padding: 14px 16px 16px;
+  background: #eee8da;
+  border: 2px solid #1b3b48;
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 rgba(27, 59, 72, 0.92);
+}
+
+.riso-case-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1.5px dashed rgba(27, 59, 72, 0.28);
+}
+
+.riso-case-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #1b3b48;
+}
+
+.riso-case-screw {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid #1b3b48;
+  background: linear-gradient(135deg, #fbf8f1 42%, #1b3b48 45%, #1b3b48 55%, #fbf8f1 58%);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.riso-case-index {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #1b3b48;
+  color: #f6f2e9;
+  font-size: 0.7rem;
+}
+
+.riso-case-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.riso-dial-btn {
+  height: 30px;
+  min-width: 34px;
+  padding: 0 10px;
+  border: 1.5px solid #1b3b48;
+  border-radius: 6px;
+  background: #fbf8f1;
+  color: #1b3b48;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 #1b3b48;
+  transition: transform 100ms ease, box-shadow 100ms ease, background-color 120ms ease;
+}
+
+.riso-dial-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #1b3b48;
+  background: #ffffff;
+}
+
+.riso-dial-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #1b3b48;
+}
+
+.riso-dial-btn.is-insert {
+  background: #f0544f;
+  color: #fbf8f1;
+}
+
+.riso-dial-btn.is-insert:hover {
+  background: #e14944;
+}
+
+.riso-case-viewport {
+  overflow-x: auto;
+  padding: 8px 4px 10px;
+  margin: -8px -4px -4px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(27, 59, 72, 0.35) transparent;
+}
+
+.riso-rack {
+  display: flex;
+  gap: 14px;
+  min-width: 100%;
+}
+
+.riso-slot-cell {
+  position: relative;
+  flex: 1 0 220px;
+  max-width: 280px;
+  scroll-snap-align: center;
+  border-radius: 11px;
+  padding: 6px;
+  background: rgba(27, 59, 72, 0.08);
+  border: 1.5px solid rgba(27, 59, 72, 0.2);
+  box-shadow: inset 0 2px 6px rgba(27, 59, 72, 0.14);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.riso-slot-cell.is-focused {
+  border-color: #f0544f;
+  background: rgba(240, 84, 79, 0.09);
+}
+
+.riso-case-recess {
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed rgba(27, 59, 72, 0.42);
+  border-radius: 8px;
+  background: rgba(27, 59, 72, 0.08);
+  color: #3f5c68;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, background-color 140ms ease;
+}
+
+.riso-recess-code {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #68808a;
+}
+
+.riso-recess-state {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #1b3b48;
+}
+
+.riso-recess-hint {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fbf8f1;
+  border: 1px solid rgba(27, 59, 72, 0.35);
+}
+
+.riso-slot-cell.is-slot-empty .riso-case-recess {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.riso-slot-cell.is-slot-empty .riso-case-recess:hover {
+  background: rgba(240, 84, 79, 0.12);
+  border-color: #f0544f;
 }
 
 .riso-cart {
   position: relative;
+  z-index: 2;
+  width: 100%;
   display: flex;
   flex-direction: column;
   text-align: left;
@@ -2959,12 +3140,23 @@ input {
   cursor: grab;
   overflow: hidden;
   box-shadow: 4px 4px 0 rgba(27, 59, 72, 0.9);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, opacity 140ms ease;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, opacity 180ms ease;
+}
+
+.riso-slot-cell.is-focused .riso-cart:not(.is-loaded) {
+  transform: translate(-1px, -6px);
+  box-shadow: 6px 8px 0 #1b3b48;
+}
+
+.riso-slot-cell.is-drawing .riso-cart {
+  transform: translateY(-24px) scale(1.03);
+  opacity: 0.72;
+  box-shadow: 8px 18px 0 rgba(27, 59, 72, 0.35);
 }
 
 .riso-cart:hover {
-  transform: translate(-2px, -4px);
-  box-shadow: 6px 7px 0 #1b3b48;
+  transform: translate(-2px, -6px);
+  box-shadow: 6px 8px 0 #1b3b48;
 }
 
 .riso-cart:active {
@@ -2978,23 +3170,9 @@ input {
 }
 
 .riso-cart.is-loaded {
-  transform: translate(2px, 3px);
-  box-shadow: 1px 1px 0 #1b3b48;
-  background: #eee8da;
-}
-
-.riso-cart.is-loaded::after {
-  content: "已插入";
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #1b3b48;
-  color: #f6f2e9;
+  opacity: 0;
+  transform: translateY(-22px) scale(0.95);
+  pointer-events: none;
 }
 
 .riso-cart-top {
@@ -3092,10 +3270,10 @@ input {
   line-height: 1.25;
 }
 
-/* Step 2: Physical Cartridge Reader + Warm Amber CRT Monitor */
+/* Step 2: Famicom-Inspired Cartridge Reader Deck + Chunky Vintage CRT Monitor */
 .riso-console {
   display: grid;
-  grid-template-columns: minmax(270px, 0.84fr) minmax(0, 1.36fr);
+  grid-template-columns: minmax(290px, 0.86fr) minmax(0, 1.34fr);
   gap: 20px;
   align-items: stretch;
 }
@@ -3126,7 +3304,7 @@ input {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: #1b3b48;
 }
 
@@ -3134,6 +3312,7 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .riso-audio-btn {
@@ -3147,6 +3326,7 @@ input {
   font-size: 0.68rem;
   font-weight: 700;
   box-shadow: 2px 2px 0 #1b3b48;
+  flex-shrink: 0;
   transition: background-color 140ms ease, color 140ms ease, transform 100ms ease;
 }
 
@@ -3166,6 +3346,7 @@ input {
   border-radius: 50%;
   background: #c5bdb0;
   border: 1.5px solid #1b3b48;
+  flex-shrink: 0;
   transition: background-color 180ms ease, box-shadow 180ms ease;
 }
 
@@ -3174,14 +3355,39 @@ input {
   box-shadow: 0 0 0 3px rgba(240, 84, 79, 0.28);
 }
 
+.riso-deck-body {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 16px;
+  gap: 10px;
+  align-items: stretch;
+  margin: 14px 0;
+}
+
+.riso-vents {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 0;
+}
+
+.riso-vents i {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(27, 59, 72, 0.24);
+  box-shadow: inset 0 1px 1px rgba(27, 59, 72, 0.45);
+}
+
 .riso-slot-stage {
   position: relative;
-  min-height: 176px;
-  margin: 16px 0;
-  padding: 18px 16px 14px;
+  min-height: 184px;
+  padding: 18px 14px 14px;
   border-radius: 10px;
-  border: 1.5px dashed rgba(27, 59, 72, 0.32);
-  background: #eee8da;
+  border: 2px solid rgba(27, 59, 72, 0.34);
+  background: linear-gradient(180deg, #e7e0cf 0%, #eee8da 100%);
+  box-shadow: inset 0 3px 10px rgba(27, 59, 72, 0.14);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -3197,11 +3403,11 @@ input {
 @keyframes risoCartInsert {
   0% {
     opacity: 0;
-    transform: translateY(-48px);
+    transform: translateY(-54px);
   }
   16% {
     opacity: 1;
-    transform: translateY(-38px);
+    transform: translateY(-42px);
   }
   66% {
     opacity: 1;
@@ -3221,15 +3427,30 @@ input {
   }
 }
 
+@keyframes risoCartEject {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-18px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-64px);
+  }
+}
+
 .riso-inserted-cart {
-  width: 84%;
+  width: 88%;
   max-width: 240px;
   margin-bottom: -10px;
   border: 2px solid #1b3b48;
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
   background: #fbf8f1;
-  box-shadow: 0 -4px 12px rgba(27, 59, 72, 0.12);
+  box-shadow: 0 -4px 12px rgba(27, 59, 72, 0.14);
   overflow: hidden;
   z-index: 2;
 }
@@ -3239,7 +3460,11 @@ input {
 }
 
 .riso-inserted-cart.is-inserting {
-  animation: risoCartInsert 620ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  animation: risoCartInsert 580ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.riso-inserted-cart.is-ejecting {
+  animation: risoCartEject 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .riso-cart-ribs {
@@ -3317,19 +3542,35 @@ input {
   flex-direction: column;
   align-items: center;
   gap: 7px;
+  box-shadow: 0 3px 0 #102630;
 }
 
 .riso-slot-slit {
-  width: 88%;
-  height: 10px;
+  position: relative;
+  width: 90%;
+  height: 12px;
   border-radius: 99px;
   background: #0c1d25;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75);
+  overflow: hidden;
+}
+
+.riso-slot-flap {
+  position: absolute;
+  inset: 2px 4px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #2b5465 0%, #173340 100%);
+  transition: transform 240ms ease, opacity 240ms ease;
+}
+
+.riso-slot-bay.is-loaded .riso-slot-flap {
+  transform: translateY(6px) scaleY(0.35);
+  opacity: 0.35;
 }
 
 .riso-slot-lip {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   letter-spacing: 0.14em;
   color: rgba(246, 242, 233, 0.72);
 }
@@ -3348,16 +3589,25 @@ input {
   background: #f6f2e9;
   color: #1b3b48;
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   box-shadow: 2px 2px 0 #1b3b48;
-  transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+  transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease, background-color 140ms ease;
+}
+
+.riso-key.is-eject:not(:disabled) {
+  background: #f0544f;
+  color: #fbf8f1;
+}
+
+.riso-key.is-random {
+  background: #e8be6a;
+  color: #1b3b48;
 }
 
 .riso-key:hover:not(:disabled) {
   transform: translate(-1px, -1px);
   box-shadow: 3px 3px 0 #1b3b48;
-  background: #ffffff;
 }
 
 .riso-key:active:not(:disabled) {
@@ -3371,7 +3621,7 @@ input {
   box-shadow: none;
 }
 
-/* Warm Amber CRT Monitor */
+/* Chunky Vintage Curved CRT Monitor */
 .riso-crt-shell {
   display: flex;
   flex-direction: column;
@@ -3379,15 +3629,27 @@ input {
   padding: 18px;
   background: #fbf8f1;
   border: 2px solid #1b3b48;
-  border-radius: 14px;
+  border-radius: 16px;
   box-shadow: 5px 5px 0 rgba(27, 59, 72, 0.92);
 }
 
-.riso-crt-bezel {
+.riso-crt-body {
   flex: 1;
-  padding: 10px;
-  border-radius: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
   background: #1b3b48;
+  border: 2px solid #102630;
+  box-shadow: inset 0 2px 0 rgba(251, 248, 241, 0.14);
+}
+
+.riso-crt-bezel {
+  padding: 8px;
+  border-radius: 12px;
+  background: #112731;
+  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.55);
   display: flex;
 }
 
@@ -3395,16 +3657,18 @@ input {
   position: relative;
   flex: 1;
   min-height: 248px;
-  padding: 22px 24px;
-  border-radius: 8px;
+  padding: 20px 22px;
+  border-radius: 14px;
   background:
-    radial-gradient(circle at 50% 30%, #2f2419 0%, #1d1610 100%);
+    radial-gradient(circle at 50% 30%, #32261a 0%, #1d1610 100%);
   color: #f8c678;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.62);
+  box-shadow:
+    inset 0 0 32px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 227, 176, 0.14);
 }
 
 .riso-crt-screen::after {
@@ -3414,27 +3678,136 @@ input {
   pointer-events: none;
   background: repeating-linear-gradient(
     to bottom,
-    rgba(248, 198, 120, 0.04) 0px,
-    rgba(248, 198, 120, 0.04) 1px,
+    rgba(248, 198, 120, 0.045) 0px,
+    rgba(248, 198, 120, 0.045) 1px,
     transparent 1px,
     transparent 4px
   );
 }
 
+.riso-crt-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 4px;
+  border-radius: 8px;
+  background: rgba(12, 29, 37, 0.48);
+  border: 1px solid rgba(246, 242, 233, 0.14);
+}
+
+.riso-crt-knobs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.riso-crt-knob {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f6f2e9 0%, #cfc5b0 100%);
+  border: 2px solid #0c1d25;
+  box-shadow: 0 2px 0 #0c1d25;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.riso-crt-knob.is-sm {
+  width: 22px;
+  height: 22px;
+}
+
+.riso-crt-knob i {
+  display: block;
+  width: 2px;
+  height: 7px;
+  border-radius: 2px;
+  background: #1b3b48;
+}
+
+.riso-crt-grille {
+  width: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.riso-crt-grille i {
+  display: block;
+  height: 3px;
+  border-radius: 99px;
+  background: #0c1d25;
+  box-shadow: 0 1px 0 rgba(246, 242, 233, 0.12);
+}
+
+.riso-crt-pwr {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3d525c;
+  border: 1.5px solid #0c1d25;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.riso-crt-pwr.is-on {
+  background: #f0544f;
+  box-shadow: 0 0 8px rgba(240, 84, 79, 0.85);
+}
+
 .riso-crt-idle,
+.riso-crt-reading,
 .riso-crt-loaded {
   position: relative;
   z-index: 2;
 }
 
 .riso-crt-idle[hidden],
+.riso-crt-reading[hidden],
 .riso-crt-loaded[hidden] {
   display: none;
 }
 
-.riso-crt-idle {
+.riso-crt-idle,
+.riso-crt-reading {
   text-align: center;
   padding: 12px 0;
+}
+
+@keyframes risoReadProgress {
+  0% {
+    width: 8%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.riso-read-bar {
+  width: min(240px, 84%);
+  height: 10px;
+  margin: 12px auto 12px;
+  padding: 2px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(248, 198, 120, 0.65);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.riso-read-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f8c678 0px,
+    #f8c678 8px,
+    #d9a441 8px,
+    #d9a441 11px
+  );
+  animation: risoReadProgress 320ms steps(8, end) forwards;
 }
 
 @keyframes risoWavePulse {
@@ -3744,9 +4117,6 @@ input {
 }
 
 @media (max-width: 960px) {
-  .riso-rack {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .riso-console {
     grid-template-columns: 1fr;
   }
@@ -3771,12 +4141,39 @@ input {
   .riso-arcade {
     padding: 40px 0 32px;
   }
-  .riso-rack {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+  .riso-case {
+    padding: 12px;
+  }
+  .riso-slot-cell {
+    flex: 0 0 188px;
   }
   .riso-cart-body {
-    padding: 10px 11px 12px;
+    padding: 8px 10px 10px;
+  }
+  .riso-deck-body {
+    grid-template-columns: 1fr;
+  }
+  .riso-vents {
+    display: none;
+  }
+  .riso-crt-body {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .riso-crt-side {
+    flex-direction: row;
+    padding: 8px 12px;
+  }
+  .riso-crt-knobs {
+    flex-direction: row;
+  }
+  .riso-crt-grille {
+    width: 64px;
+    flex-direction: row;
+  }
+  .riso-crt-grille i {
+    flex: 1;
+    height: 10px;
   }
   .riso-crt-screen {
     padding: 18px 16px;
