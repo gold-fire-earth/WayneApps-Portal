@@ -1269,7 +1269,10 @@
     if (currentUser) {
       if (accountLabel) accountLabel.textContent = currentUser.preferred_username;
       if (accountDot) accountDot.hidden = false;
-      if (accountLock) accountLock.hidden = true;
+      if (accountLock) {
+        accountLock.hidden = true;
+        accountLock.style.display = "none";
+      }
       const idHome = getIdHomeHref();
       if (accountLink) {
         accountLink.classList.remove("primary");
@@ -1298,7 +1301,10 @@
       const loginHref = getLoginHref();
       if (accountLabel) accountLabel.textContent = "登录";
       if (accountDot) accountDot.hidden = true;
-      if (accountLock) accountLock.hidden = false;
+      if (accountLock) {
+        accountLock.hidden = false;
+        accountLock.style.display = "";
+      }
       if (accountLink) {
         accountLink.classList.add("primary");
         accountLink.classList.remove("is-signed-in");

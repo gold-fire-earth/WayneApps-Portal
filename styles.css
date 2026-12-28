@@ -289,8 +289,16 @@ input {
   color: #090a0d;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .ctrl-btn.is-signed-in {
   border-color: rgba(31, 122, 90, 0.35);
+}
+
+.ctrl-btn.is-signed-in #account-lock {
+  display: none;
 }
 
 .edition-swatch {

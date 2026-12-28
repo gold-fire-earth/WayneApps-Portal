@@ -22,6 +22,7 @@ APP = App(
         "secret": os.environ.get("ID_BOOTSTRAP_CLIENT_SECRET", "dev-secret-change-me"),
     }],
     owner=(os.environ.get("ID_OWNER_USERNAME"), os.environ.get("ID_OWNER_PASSWORD")),
+    github=(os.environ.get("ID_GITHUB_CLIENT_ID"), os.environ.get("ID_GITHUB_CLIENT_SECRET")),
 )
 
 

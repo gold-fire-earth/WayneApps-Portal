@@ -5,7 +5,7 @@ import secrets
 import unittest
 import urllib.parse
 
-from app import App, COOKIE, now
+from app import App, COOKIE, OAUTH_STATE_COOKIE, now
 
 CLIENT_ID = "fapiaohe"
 REDIRECT = "http://127.0.0.1/callback"
@@ -267,6 +267,183 @@ class T(unittest.TestCase):
         self.assertEqual(st, 302)
         st, _, body = self.app.handle("GET", "/login", "", {}, "", {})
         self.assertIn('data-edition="cyanotype-archive"', body)
+
+    # ---------- GitHub OAuth 登录与绑定 ----------
+    def _gh_app(self, profile):
+        state = {"profile": dict(profile)}
+        def fetcher(code, redirect_uri):
+            self.assertEqual(redirect_uri, "http://127.0.0.1/auth/github/callback")
+            if code == "bad-code":
+                raise RuntimeError("boom")
+            return dict(state["profile"])
+        app = App(":memory:", "http://127.0.0.1",
+                  clients=[{"id": CLIENT_ID, "redirect_uri": REDIRECT,
+                            "required_tier": 2, "secret": SECRET}],
+                  owner=("wayne", "correcthorsebatterystaple"),
+                  github=("gh-cid", "gh-csec"),
+                  github_fetcher=fetcher)
+        return app, state
+
+    @staticmethod
+    def _extract_cookies(hd):
+        out = {}
+        for k, v in hd:
+            if k.lower() == "set-cookie":
+                pair = v.split(";", 1)[0]
+                if "=" in pair:
+                    ck, cv = pair.split("=", 1)
+                    out[ck] = cv
+        return out
+
+    def test_18_github_disabled_by_default(self):
+        st, _, body = self.app.handle("GET", "/login", "", {}, "", {})
+        self.assertEqual(st, 200)
+        self.assertNotIn("/auth/github", body)
+        st, _, _ = self.app.handle("GET", "/auth/github", "", {}, "", {})
+        self.assertEqual(st, 404)
+
+    def test_19_github_login_new_and_returning_user(self):
+        json_mod = __import__("json")
+        app, prof = self._gh_app({"id": "9001", "login": "octocat", "name": "Octo Cat"})
+        # 登录页显示 GitHub 按钮
+        st, _, body = app.handle("GET", "/login", "next=https%3A%2F%2Fwayne-apps.online%2F", {}, "", {})
+        self.assertEqual(st, 200)
+        self.assertIn("/auth/github?next=https%3A%2F%2Fwayne-apps.online%2F", body)
+        # 1) 发起 GitHub 授权
+        st, hd, _ = app.handle("GET", "/auth/github", "next=https%3A%2F%2Fwayne-apps.online%2F", {}, "", {})
+        self.assertEqual(st, 302)
+        loc = dict(hd)["Location"]
+        self.assertTrue(loc.startswith("https://github.com/login/oauth/authorize?"))
+        gh_q = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query)
+        st_val = gh_q["state"][0]
+        cks = self._extract_cookies(hd)
+        self.assertEqual(cks[OAUTH_STATE_COOKIE], st_val)
+        # 2) 回调自动建号并登录
+        cb_q = urllib.parse.urlencode({"code": "ok-code", "state": st_val})
+        st, hd, _ = app.handle("GET", "/auth/github/callback", cb_q, {}, "", {OAUTH_STATE_COOKIE: st_val})
+        self.assertEqual(st, 302)
+        self.assertEqual(dict(hd)["Location"], "https://wayne-apps.online/")
+        cks2 = self._extract_cookies(hd)
+        sid = cks2[COOKIE]
+        self.assertTrue(sid)
+        self.assertEqual(cks2[OAUTH_STATE_COOKIE], "")
+        # /api/session 暴露 github_login，且 windows.used +1
+        st, _, body = app.handle("GET", "/api/session", "", {"origin": "https://wayne-apps.online"}, "", {COOKIE: sid})
+        self.assertEqual(st, 200)
+        me = json_mod.loads(body)
+        self.assertEqual(me["preferred_username"], "octocat")
+        self.assertEqual(me["role"], "resident")
+        self.assertEqual(me["github_login"], "octocat")
+        w = app.db.execute("SELECT used FROM windows WHERE id=1").fetchone()
+        self.assertEqual(w["used"], 1)
+        # 3) GitHub 改名后再次登录仍命中同一账号并同步 login
+        prof["profile"]["login"] = "octocat_v2"
+        st, hd, _ = app.handle("GET", "/auth/github", "", {}, "", {})
+        st_val2 = self._extract_cookies(hd)[OAUTH_STATE_COOKIE]
+        st, hd, _ = app.handle("GET", "/auth/github/callback",
+                               urllib.parse.urlencode({"code": "ok2", "state": st_val2}),
+                               {}, "", {OAUTH_STATE_COOKIE: st_val2})
+        self.assertEqual(st, 302)
+        sid2 = self._extract_cookies(hd)[COOKIE]
+        st, _, body = app.handle("GET", "/api/session", "", {}, "", {COOKIE: sid2})
+        me2 = json_mod.loads(body)
+        self.assertEqual(me2["sub"], me["sub"])
+        self.assertEqual(me2["github_login"], "octocat_v2")
+        self.assertEqual(app.db.execute("SELECT COUNT(*) c FROM users").fetchone()["c"], 2)
+
+    def test_20_github_respects_registration_window(self):
+        app, prof = self._gh_app({"id": "9002", "login": "newguest", "name": "New Guest"})
+        app.db.execute("UPDATE windows SET state='CLOSED'")
+        app.db.commit()
+        st, hd, _ = app.handle("GET", "/auth/github", "", {}, "", {})
+        st_val = self._extract_cookies(hd)[OAUTH_STATE_COOKIE]
+        st, _, body = app.handle("GET", "/auth/github/callback",
+                                 urllib.parse.urlencode({"code": "c1", "state": st_val}),
+                                 {}, "", {OAUTH_STATE_COOKIE: st_val})
+        self.assertEqual(st, 409)
+        self.assertIn("暂未开放新用户注册", body)
+        self.assertEqual(app.db.execute("SELECT COUNT(*) c FROM users").fetchone()["c"], 1)
+
+    def test_21_github_link_owner_authorize_and_unlink(self):
+        app, prof = self._gh_app({"id": "777", "login": "wayne_gh", "name": "Wayne"})
+        # 管理员先密码登录
+        st, hd, _ = app.handle("POST", "/login", "",
+                               {"content-type": "application/x-www-form-urlencoded"},
+                               urllib.parse.urlencode({"username": "wayne", "password": "correcthorsebatterystaple"}), {})
+        self.assertEqual(st, 302)
+        owner_sid = self._extract_cookies(hd)[COOKIE]
+        # 账号页显示「绑定 GitHub」
+        st, _, body = app.handle("GET", "/", "", {}, "", {COOKIE: owner_sid})
+        self.assertIn("/auth/github?mode=link", body)
+        # 绑定 GitHub
+        st, hd, _ = app.handle("GET", "/auth/github", "mode=link", {}, "", {COOKIE: owner_sid})
+        self.assertEqual(st, 302)
+        st_val = self._extract_cookies(hd)[OAUTH_STATE_COOKIE]
+        st, hd, _ = app.handle("GET", "/auth/github/callback",
+                               urllib.parse.urlencode({"code": "link-ok", "state": st_val}),
+                               {}, "", {COOKIE: owner_sid, OAUTH_STATE_COOKIE: st_val})
+        self.assertEqual(st, 302)
+        st, _, body = app.handle("GET", "/", "", {}, "", {COOKIE: owner_sid})
+        self.assertIn("@wayne_gh", body)
+        self.assertIn("/account/github/unlink", body)
+        # 即使关闭注册窗口，已绑定的管理员仍可通过 /authorize → GitHub 登录拿到子应用授权码
+        app.db.execute("UPDATE windows SET state='CLOSED'")
+        app.db.commit()
+        auth_q = urllib.parse.urlencode({
+            "client_id": CLIENT_ID, "redirect_uri": REDIRECT, "response_type": "code",
+            "state": "s-gh", "code_challenge": CHALLENGE, "code_challenge_method": "S256",
+        })
+        st, _, body = app.handle("GET", "/authorize", auth_q, {}, "", {})
+        self.assertEqual(st, 200)
+        self.assertIn("/auth/github?next=", body)
+        st, hd, _ = app.handle("GET", "/auth/github", urllib.parse.urlencode({"next": f"/authorize?{auth_q}"}), {}, "", {})
+        st_val2 = self._extract_cookies(hd)[OAUTH_STATE_COOKIE]
+        st, hd, _ = app.handle("GET", "/auth/github/callback",
+                               urllib.parse.urlencode({"code": "login-ok", "state": st_val2}),
+                               {}, "", {OAUTH_STATE_COOKIE: st_val2})
+        self.assertEqual(st, 302)
+        self.assertEqual(dict(hd)["Location"], f"/authorize?{auth_q}")
+        gh_sid = self._extract_cookies(hd)[COOKIE]
+        st, hd, _ = app.handle("GET", "/authorize", auth_q, {}, "", {COOKIE: gh_sid})
+        self.assertEqual(st, 302)
+        self.assertIn("code=", dict(hd)["Location"])
+        self.assertIn("state=s-gh", dict(hd)["Location"])
+        # 另一用户尝试绑定同一个 GitHub → 409
+        app.db.execute("UPDATE windows SET state='OPEN'")
+        app.db.commit()
+        uid2, _ = app.create_user("other_u", "longenough1")
+        other_sid = app.new_session(uid2)
+        st, hd, _ = app.handle("GET", "/auth/github", "mode=link", {}, "", {COOKIE: other_sid})
+        st_val3 = self._extract_cookies(hd)[OAUTH_STATE_COOKIE]
+        st, _, _ = app.handle("GET", "/auth/github/callback",
+                              urllib.parse.urlencode({"code": "dup", "state": st_val3}),
+                              {}, "", {COOKIE: other_sid, OAUTH_STATE_COOKIE: st_val3})
+        self.assertEqual(st, 409)
+        # 管理员有本地密码，可安全解绑；纯 GitHub 无密码用户解绑应被拒 400
+        st, hd, _ = app.handle("POST", "/account/github/unlink", "", {}, "", {COOKIE: owner_sid})
+        self.assertEqual(st, 302)
+        self.assertIsNone(app.user_github(1))
+        uid3, _ = app.create_user("gh_only", password=None)
+        sid3 = app.new_session(uid3)
+        st, _, _ = app.handle("POST", "/account/github/unlink", "", {}, "", {COOKIE: sid3})
+        self.assertEqual(st, 400)
+
+    def test_22_github_state_csrf_protection(self):
+        app, _ = self._gh_app({"id": "9009", "login": "csrf_u", "name": "CSRF"})
+        st, hd, _ = app.handle("GET", "/auth/github", "", {}, "", {})
+        st_val = self._extract_cookies(hd)[OAUTH_STATE_COOKIE]
+        # Cookie 缺失 → 400
+        st, _, _ = app.handle("GET", "/auth/github/callback",
+                              urllib.parse.urlencode({"code": "c", "state": st_val}), {}, "", {})
+        self.assertEqual(st, 400)
+        # 同一个 state 已被销毁，重放 → 400
+        st, _, _ = app.handle("GET", "/auth/github/callback",
+                              urllib.parse.urlencode({"code": "c", "state": st_val}),
+                              {}, "", {OAUTH_STATE_COOKIE: st_val})
+        self.assertEqual(st, 400)
+        # GitHub 返回 error=access_denied → 400
+        st, _, _ = app.handle("GET", "/auth/github/callback", "error=access_denied", {}, "", {})
+        self.assertEqual(st, 400)
 
 
 if __name__ == "__main__":

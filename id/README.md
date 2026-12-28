@@ -97,7 +97,24 @@ python3 e2e_flow.py http://127.0.0.1:8100 wayne 你的密码
   供 www 门户与 health.wayne-apps.online 跨子域读取登录态（`credentials: "include"`）。
 - `GET /`：已登录显示账号页（住户编号、公寓、后台入口、退出）；未登录 302 到 `/login`。
 - 子应用 OAuth 流程不变：`/authorize` → `/api/token` → `/api/me`（Bearer）。
-- 新增环境变量：`ID_HOST`（容器内设 `0.0.0.0`）、`ID_ALLOWED_ORIGINS`（逗号分隔）。
+- 新增环境变量：`ID_HOST`（容器内设 `0.0.0.0`）、`ID_ALLOWED_ORIGINS`（逗号分隔）、`ID_PORTAL_URL`（默认 `https://wayne-apps.online/`）。
+
+## GitHub OAuth 登录（可选，零第三方依赖）
+
+支持通过 GitHub OAuth App 登录门户与全部已接入子应用（包含 `/login`、`/register`、`/authorize`），以及老账号在账号中心 `/` 绑定/解绑 GitHub：
+
+1. 在 GitHub `Settings → Developer settings → OAuth Apps` 新建应用：
+   - **Homepage URL**：`https://id.wayne-apps.online`
+   - **Authorization callback URL**：`https://id.wayne-apps.online/auth/github/callback`
+2. 在服务环境变量中配置：
+   ```bash
+   ID_GITHUB_CLIENT_ID=你的_client_id
+   ID_GITHUB_CLIENT_SECRET=你的_client_secret
+   ```
+   未配置时页面自动隐藏 GitHub 登录按钮，不影响本地开发与现有密码登录。
+3. 权限与注册开关规则：
+   - 已有管理员/老用户：先用密码登录，在 `https://id.wayne-apps.online/` 点击「绑定 GitHub」，之后即可直接用 GitHub 一键登录并保持原角色（如 `owner`）。
+   - 首次使用 GitHub 登录的新用户：严格遵循 `/admin` 的注册窗口开关与名额限制；窗口开放时自动创建 `resident` 并分配编号，窗口关闭时返回 409 提示先用已有账号登录后绑定。
 
 服务器部署见 `/srv/edge/README.md`；`id/` 代码由 `/srv/apps/portal` 挂载进 `id` 容器，
 `git pull` 后需 `cd /srv/apps/id && sudo docker compose restart`。

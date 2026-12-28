@@ -20,13 +20,17 @@ import re
 import secrets
 import sqlite3
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 
 TOKEN_TTL = 900          # access token 15 分钟
 CODE_TTL = 60            # 授权码 1 分钟
 SESSION_TTL = 30 * 86400
+OAUTH_STATE_TTL = 600    # 外部 OAuth 登录态 10 分钟
 COOKIE = "id_sid"
-PORTAL_URL = "https://www.wayne-apps.online/"
+OAUTH_STATE_COOKIE = "id_oauth_state"
+PORTAL_URL = os.environ.get("ID_PORTAL_URL", "https://wayne-apps.online/").rstrip("/") + "/"
 PORTAL_EDITIONS = [
     ("woodblock-atelier", "01 · 和纸木刻"),
     ("kinetic-obsidian", "02 · 黑曜石工作台"),
@@ -98,6 +102,22 @@ CREATE TABLE IF NOT EXISTS audit (
 CREATE TABLE IF NOT EXISTS portal_settings (
   key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS oauth_identities (
+  provider TEXT NOT NULL,
+  provider_uid TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
+  login TEXT,
+  linked_at INTEGER NOT NULL,
+  PRIMARY KEY (provider, provider_uid)
+);
+CREATE INDEX IF NOT EXISTS idx_oauth_identities_user ON oauth_identities(user_id);
+CREATE TABLE IF NOT EXISTS oauth_states (
+  state TEXT PRIMARY KEY,
+  mode TEXT NOT NULL,
+  next_url TEXT NOT NULL,
+  user_id INTEGER,
+  expires_at INTEGER NOT NULL
+);
 """
 
 DEFAULT_APARTMENTS = [("A", 4, 4), ("B", 3, 3)]
@@ -139,7 +159,8 @@ def pkce_ok(verifier: str, challenge: str) -> bool:
 
 class App:
     def __init__(self, db_path=":memory:", base_url="https://id.wayne-apps.online",
-                 clients=None, owner=None, allowed_origins=None):
+                 clients=None, owner=None, allowed_origins=None,
+                 github=None, github_fetcher=None):
         self.db_path = db_path
         self.base_url = base_url.rstrip("/")
         env_origins = [o.strip().rstrip("/") for o in os.environ.get("ID_ALLOWED_ORIGINS", "").split(",") if o.strip()]
@@ -148,6 +169,16 @@ class App:
             "https://wayne-apps.online",
             "https://health.wayne-apps.online",
         ])]
+        gh_id = gh_secret = None
+        if isinstance(github, dict):
+            gh_id = (github.get("client_id") or "").strip() or None
+            gh_secret = (github.get("client_secret") or "").strip() or None
+        elif isinstance(github, (tuple, list)) and len(github) == 2:
+            gh_id = (github[0] or "").strip() or None
+            gh_secret = (github[1] or "").strip() or None
+        self.github_client_id = gh_id
+        self.github_client_secret = gh_secret
+        self._github_fetcher = github_fetcher
         self.db = sqlite3.connect(db_path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
@@ -192,17 +223,26 @@ class App:
             return
         self.create_user(username, password, role="owner", name="管理员")
 
-    def create_user(self, username, password, role="resident", name=None):
+    def create_user(self, username, password=None, role="resident", name=None):
         sub = "u_" + secrets.token_hex(4)
+        pw_hash = hash_password(password) if password else None
         cur = self.db.execute(
             "INSERT INTO users (sub,username,password_hash,name,role,created_at) VALUES (?,?,?,?,?,?)",
-            (sub, username, hash_password(password), name or username, role, now()))
+            (sub, username, pw_hash, name or username, role, now()))
         uid = cur.lastrowid
         uname = username
         self.db.execute(
             "INSERT INTO residents (user_id, resident_no, apartment_id, joined_at) VALUES (?,?,?,?)",
             (uid, self.next_resident_no(), self.assign_apartment(), now()))
         return uid, uname
+
+    def github_enabled(self) -> bool:
+        return bool(self.github_client_id and self.github_client_secret)
+
+    def user_github(self, user_id):
+        return self.db.execute(
+            "SELECT provider_uid, login FROM oauth_identities WHERE provider='github' AND user_id=?",
+            (user_id,)).fetchone()
 
     def next_resident_no(self) -> int:
         row = self.db.execute("SELECT value FROM seq WHERE name='resident'").fetchone()
@@ -265,11 +305,13 @@ class App:
             if a:
                 apt = {"building": a["building"], "unit": a["unit"]}
         tier = 3 if user["role"] in ("owner", "staff") else 2
+        gh = self.user_github(user["id"])
         return {
             "sub": user["sub"], "preferred_username": user["username"],
             "name": user["name"] or user["username"],
             "resident_no": res["resident_no"] if res else None,
             "role": user["role"], "tier": tier, "apartment": apt,
+            "github_login": gh["login"] if gh else None,
             "entitlements": [],   # 由 /api/me 按 client 计算
         }
 
@@ -310,6 +352,12 @@ class App:
             return 200, [("Content-Type", "text/html; charset=utf-8")], self.login_page({"next": q.get("next", ""), "error": ""})
         if method == "POST" and path == "/login":
             return self.login_submit(form, ck)
+        if method == "GET" and path == "/auth/github":
+            return self.github_start(q, ck)
+        if method == "GET" and path == "/auth/github/callback":
+            return self.github_callback(q, ck)
+        if method == "POST" and path == "/account/github/unlink":
+            return self.github_unlink(ck)
         if method == "GET" and path == "/admin":
             return self.admin(ck)
         if method == "POST" and path == "/admin/window":
@@ -537,20 +585,217 @@ class App:
         role_label = "管理员" if ident.get("role") == "owner" else "成员"
         logout_url = "/logout?" + urllib.parse.urlencode({"post_logout_redirect_uri": PORTAL_URL})
         admin_btn = '<a class="btn" href="/admin">管理后台</a>' if ident.get("role") == "owner" else ""
+        gh_login = ident.get("github_login")
+        gh_row = ""
+        gh_action = ""
+        if gh_login or self.github_enabled():
+            gh_val = f'<span class="mono">@{html.escape(gh_login)}</span>' if gh_login else "未绑定"
+            gh_row = f'<div class="meta-row"><span>GitHub</span><span>{gh_val}</span></div>'
+        if self.github_enabled() and not gh_login:
+            gh_action = '<a class="btn" href="/auth/github?mode=link">绑定 GitHub</a>'
+        elif gh_login and user["password_hash"]:
+            gh_action = '<form method="post" action="/account/github/unlink" class="inline-form"><button type="submit" class="btn ghost">解绑 GitHub</button></form>'
         body = f"""<h1>Wayne ID</h1>
 <p class="lead">当前已登录为 <strong class="ink">{html.escape(str(ident.get("preferred_username") or ""))}</strong>。</p>
 <div class="meta-box">
   <div class="meta-row"><span>角色</span><span>{role_label}</span></div>
   <div class="meta-row"><span>权限等级</span><span class="mono">tier {ident.get("tier")}</span></div>
+  {gh_row}
   <div class="meta-row"><span>通行范围</span><span>门户 · 发票盒 · 日课</span></div>
 </div>
 <p class="sub">所有已接入的子应用均使用此账号统一认证，无需重复注册。</p>
 <div class="actions">
   <a class="btn primary" href="{PORTAL_URL}">返回门户</a>
+  {gh_action}
   {admin_btn}
   <a class="btn ghost" href="{html.escape(logout_url, quote=True)}">退出登录</a>
 </div>"""
         return 200, [("Content-Type", "text/html; charset=utf-8")], self.page("Wayne ID · 账号", body)
+
+    # -- GitHub OAuth 登录与绑定
+    def _oauth_state_cookie(self, value, clear=False):
+        secure = "; Secure" if self.base_url.startswith("https") else ""
+        if clear:
+            return f"{OAUTH_STATE_COOKIE}=; Path=/auth/github; HttpOnly; SameSite=Lax; Max-Age=0{secure}"
+        return f"{OAUTH_STATE_COOKIE}={value}; Path=/auth/github; HttpOnly; SameSite=Lax; Max-Age={OAUTH_STATE_TTL}{secure}"
+
+    def _github_callback_url(self) -> str:
+        return f"{self.base_url}/auth/github/callback"
+
+    def _github_fetch_user(self, code: str, redirect_uri: str) -> dict:
+        token_data = urllib.parse.urlencode({
+            "client_id": self.github_client_id,
+            "client_secret": self.github_client_secret,
+            "code": code,
+            "redirect_uri": redirect_uri,
+        }).encode("utf-8")
+        token_req = urllib.request.Request(
+            "https://github.com/login/oauth/access_token",
+            data=token_data,
+            headers={
+                "Accept": "application/json",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "User-Agent": "Wayne-ID",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(token_req, timeout=10) as resp:
+            tok = json.loads(resp.read().decode("utf-8"))
+        access_token = tok.get("access_token")
+        if not access_token:
+            raise ValueError(tok.get("error_description") or tok.get("error") or "missing access_token")
+        user_req = urllib.request.Request(
+            "https://api.github.com/user",
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "Wayne-ID",
+            },
+            method="GET",
+        )
+        with urllib.request.urlopen(user_req, timeout=10) as resp:
+            info = json.loads(resp.read().decode("utf-8"))
+        if not info.get("id") or not info.get("login"):
+            raise ValueError("invalid github user profile")
+        return {
+            "id": str(info["id"]),
+            "login": str(info["login"]),
+            "name": str(info.get("name") or info["login"]),
+        }
+
+    def _unique_github_username(self, raw_login: str, gh_uid: str) -> str:
+        cleaned = re.sub(r"[^\w.-]", "", (raw_login or "").strip())[:24]
+        base = cleaned if len(cleaned) >= 2 else f"gh_{gh_uid}"[:24]
+        candidates = [base, f"{base[:24]}_gh"] + [f"{base[:22]}_gh{i}" for i in range(2, 50)]
+        for cand in candidates:
+            if not self.db.execute("SELECT 1 FROM users WHERE username=?", (cand,)).fetchone():
+                return cand
+        return f"gh_{secrets.token_hex(4)}"
+
+    def github_start(self, q, ck):
+        if not self.github_enabled():
+            return 404, [("Content-Type", "text/html; charset=utf-8")], self.simple("未启用 GitHub 登录", "管理员尚未配置 GitHub OAuth 应用。")
+        self.db.execute("DELETE FROM oauth_states WHERE expires_at<=?", (now(),))
+        mode = "link" if q.get("mode") == "link" else "login"
+        user_id = None
+        if mode == "link":
+            me = self.session_user(ck.get(COOKIE))
+            if not me:
+                return 302, [("Location", "/login?next=/")], ""
+            user_id = me["id"]
+            next_url = self._safe_next(q.get("next") or "/")
+        else:
+            next_url = self._safe_next(q.get("next") or "/")
+        state = secrets.token_urlsafe(24)
+        self.db.execute(
+            "INSERT INTO oauth_states (state, mode, next_url, user_id, expires_at) VALUES (?,?,?,?,?)",
+            (state, mode, next_url, user_id, now() + OAUTH_STATE_TTL),
+        )
+        self.db.commit()
+        params = urllib.parse.urlencode({
+            "client_id": self.github_client_id,
+            "redirect_uri": self._github_callback_url(),
+            "scope": "read:user",
+            "state": state,
+        })
+        return 302, [
+            ("Location", f"https://github.com/login/oauth/authorize?{params}"),
+            ("Set-Cookie", self._oauth_state_cookie(state)),
+        ], ""
+
+    def github_callback(self, q, ck):
+        clear_hdr = ("Set-Cookie", self._oauth_state_cookie("", clear=True))
+        if not self.github_enabled():
+            return 404, [("Content-Type", "text/html; charset=utf-8"), clear_hdr], self.simple("未启用 GitHub 登录", "管理员尚未配置 GitHub OAuth 应用。")
+        if q.get("error"):
+            return 400, [("Content-Type", "text/html; charset=utf-8"), clear_hdr], self.simple("GitHub 授权未完成", "已取消或拒绝 GitHub 授权，可随时重新尝试。")
+        state = (q.get("state") or "").strip()
+        code = (q.get("code") or "").strip()
+        ck_state = (ck.get(OAUTH_STATE_COOKIE) or "").strip()
+        row = self.db.execute("SELECT * FROM oauth_states WHERE state=?", (state,)).fetchone() if state else None
+        if row:
+            self.db.execute("DELETE FROM oauth_states WHERE state=?", (state,))
+            self.db.commit()
+        if not code or not state or not ck_state or not hmac.compare_digest(state, ck_state) or not row or row["expires_at"] <= now():
+            return 400, [("Content-Type", "text/html; charset=utf-8"), clear_hdr], self.simple("登录状态已失效", "GitHub 授权校验失败或已过期，请返回重试。")
+
+        fetcher = self._github_fetcher or self._github_fetch_user
+        try:
+            gh = fetcher(code, self._github_callback_url())
+            gh_uid = str(gh["id"]).strip()
+            gh_login = str(gh["login"]).strip()
+            gh_name = str(gh.get("name") or gh_login).strip()
+            if not gh_uid or not gh_login:
+                raise ValueError("empty github identity")
+        except Exception:
+            return 502, [("Content-Type", "text/html; charset=utf-8"), clear_hdr], self.simple("GitHub 验证失败", "与 GitHub 交换身份信息时出错，请稍后再试。")
+
+        if row["mode"] == "link":
+            me = self.session_user(ck.get(COOKIE))
+            if not me or me["id"] != row["user_id"]:
+                return 403, [("Content-Type", "text/html; charset=utf-8"), clear_hdr], self.simple("绑定会话已失效", "请重新登录后再到账号中心绑定 GitHub。")
+            existing = self.db.execute(
+                "SELECT user_id FROM oauth_identities WHERE provider='github' AND provider_uid=?",
+                (gh_uid,),
+            ).fetchone()
+            if existing and existing["user_id"] != me["id"]:
+                return 409, [("Content-Type", "text/html; charset=utf-8"), clear_hdr], self.simple("无法绑定 GitHub", "该 GitHub 账号已绑定到其他 Wayne ID。")
+            self.db.execute("DELETE FROM oauth_identities WHERE provider='github' AND user_id=?", (me["id"],))
+            self.db.execute(
+                "INSERT INTO oauth_identities (provider, provider_uid, user_id, login, linked_at) VALUES ('github',?,?,?,?)",
+                (gh_uid, me["id"], gh_login, now()),
+            )
+            self.audit("github_link", me["id"], gh_login)
+            self.db.commit()
+            return 302, [("Location", row["next_url"] or "/"), clear_hdr], ""
+
+        # mode == "login"
+        linked = self.db.execute(
+            "SELECT user_id FROM oauth_identities WHERE provider='github' AND provider_uid=?",
+            (gh_uid,),
+        ).fetchone()
+        if linked:
+            uid = linked["user_id"]
+            self.db.execute(
+                "UPDATE oauth_identities SET login=? WHERE provider='github' AND provider_uid=?",
+                (gh_login, gh_uid),
+            )
+            sid = self.new_session(uid)
+            self.audit("login", uid, f"github:{gh_login}")
+            self.db.commit()
+            return 302, [("Location", row["next_url"] or "/"), clear_hdr, ("Set-Cookie", self.cookie(sid))], ""
+
+        ok, why = self.registration_open()
+        if not ok:
+            return 409, [("Content-Type", "text/html; charset=utf-8"), clear_hdr], self.simple(
+                "暂未开放新用户注册",
+                f"{why}。若你已有 Wayne ID，请先使用账号密码登录后在账号中心绑定 GitHub。",
+            )
+        username = self._unique_github_username(gh_login, gh_uid)
+        uid, _ = self.create_user(username, password=None, role="resident", name=gh_name)
+        self.db.execute("UPDATE windows SET used=used+1 WHERE id=1")
+        self.db.execute(
+            "INSERT INTO oauth_identities (provider, provider_uid, user_id, login, linked_at) VALUES ('github',?,?,?,?)",
+            (gh_uid, uid, gh_login, now()),
+        )
+        sid = self.new_session(uid)
+        self.audit("register_github", uid, gh_login)
+        self.db.commit()
+        return 302, [("Location", row["next_url"] or "/"), clear_hdr, ("Set-Cookie", self.cookie(sid))], ""
+
+    def github_unlink(self, ck):
+        me = self.session_user(ck.get(COOKIE))
+        if not me:
+            return 302, [("Location", "/login?next=/")], ""
+        if not me["password_hash"]:
+            return 400, [("Content-Type", "text/html; charset=utf-8")], self.simple(
+                "无法解绑 GitHub",
+                "当前账号仅通过 GitHub 登录，尚未设置本地密码，为避免无法登录暂不支持直接解绑。",
+            )
+        self.db.execute("DELETE FROM oauth_identities WHERE provider='github' AND user_id=?", (me["id"],))
+        self.audit("github_unlink", me["id"], "")
+        self.db.commit()
+        return 302, [("Location", "/")], ""
 
     # -- /logout
     def logout(self, q, ck):
@@ -860,7 +1105,11 @@ input:focus,select:focus{{border-color:var(--border-strong);outline:none}}
   background:var(--btn-bg);color:var(--btn-ink);border-color:var(--btn-bg);font-weight:600;
 }}
 .btn.full{{width:100%;margin-top:20px;height:40px}}
+.btn.github{{width:100%;height:40px;margin-top:0}}
 .btn.ghost{{background:transparent;color:var(--ink-2)}}
+.inline-form{{display:inline-flex;margin:0}}
+.divider{{display:flex;align-items:center;gap:10px;margin:16px 0 14px;font-size:12px;color:var(--ink-3)}}
+.divider::before,.divider::after{{content:"";flex:1;height:1px;background:var(--border)}}
 .actions{{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}}
 .meta-box{{
   display:grid;gap:10px;padding:14px 16px;margin:0 0 18px;
@@ -923,19 +1172,41 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
     def simple(self, title, msg):
         return self.page(title, f'<h1>{html.escape(title)}</h1><p class="lead">{html.escape(msg)}</p><div class="footer-links"><a href="{PORTAL_URL}">← 返回门户</a><a href="/login">前往登录</a></div>')
 
+    def _github_button(self, next_url="", label="使用 GitHub 登录"):
+        if not self.github_enabled():
+            return ""
+        href = "/auth/github" + ("?" + urllib.parse.urlencode({"next": next_url}) if next_url else "")
+        icon = (
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
+            '<path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 '
+            '0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 '
+            '1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 '
+            '0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18.92-.26 1.9-.38 2.88-.39.98.01 '
+            '1.96.13 2.88.39 2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.23 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 '
+            '5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 '
+            '12C23.5 5.65 18.35.5 12 .5z"/></svg>'
+        )
+        return (
+            '<div class="divider"><span>或</span></div>'
+            f'<a class="btn github" href="{html.escape(href, quote=True)}">{icon}<span>{html.escape(label)}</span></a>'
+        )
+
     def auth_page(self, q, error):
         hidden = "".join(
             f'<input type="hidden" name="{html.escape(k)}" value="{html.escape(str(v))}">'
             for k, v in q.items() if k not in ("username", "password"))
         err = f'<p class="err">{html.escape(error)}</p>' if error else ""
+        auth_qs = urllib.parse.urlencode(q)
+        gh_btn = self._github_button(next_url=f"/authorize?{auth_qs}", label="使用 GitHub 登录并继续")
         body = f"""<h1>授权登录</h1>
 <p class="lead">正在为 <strong class="ink mono">{html.escape(q.get('client_id',''))}</strong> 授权访问 Wayne ID 身份。</p>
-<form method="post" action="/authorize?{html.escape(urllib.parse.urlencode(q), quote=True)}">
+<form method="post" action="/authorize?{html.escape(auth_qs, quote=True)}">
   <label for="u">用户名</label><input id="u" name="username" autocomplete="username" required>
   <label for="p">密码</label><input id="p" name="password" type="password" autocomplete="current-password" required>
   {hidden}{err}
   <button type="submit" class="btn primary full">登录并继续</button>
 </form>
+{gh_btn}
 <div class="footer-links"><a href="{PORTAL_URL}">← 返回门户</a><a href="/register">没有账号？注册</a></div>"""
         return self.page("授权登录 · Wayne ID", body)
 
@@ -947,6 +1218,7 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
         ok, why = self.registration_open()
         if not ok:
             return self.page("暂未开放注册", f'<h1>暂未开放注册</h1><p class="lead">{html.escape(why)}</p><div class="footer-links"><a href="{PORTAL_URL}">← 返回门户</a><a href="{html.escape(login_href, quote=True)}">已有账号？登录</a></div>')
+        gh_btn = self._github_button(next_url=nxt, label="使用 GitHub 一键注册并登录")
         body = f"""<h1>注册账号</h1>
 <p class="lead">创建 Wayne ID 账号，通行门户与各子应用。</p>
 <form method="post" action="/register">
@@ -955,6 +1227,7 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
   <label for="p">密码（至少 8 位）</label><input id="p" name="password" type="password" autocomplete="new-password" required>
   {err}<button type="submit" class="btn primary full">创建账号</button>
 </form>
+{gh_btn}
 <div class="footer-links"><a href="{PORTAL_URL}">← 返回门户</a><a href="{html.escape(login_href, quote=True)}">已有账号？登录</a></div>"""
         return self.page("注册账号 · Wayne ID", body)
 
@@ -963,6 +1236,7 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
         nxt_esc = html.escape(nxt)
         reg_href = "/register" + ("?" + urllib.parse.urlencode({"next": nxt}) if nxt else "")
         err = f'<p class="err">{html.escape(ctx.get("error",""))}</p>' if ctx.get("error") else ""
+        gh_btn = self._github_button(next_url=nxt, label="使用 GitHub 登录")
         body = f"""<h1>登录</h1>
 <p class="lead">使用 Wayne ID 账号，通行门户与各子应用。</p>
 <form method="post" action="/login">
@@ -971,5 +1245,6 @@ th{{color:var(--ink-3);font-size:11.5px;font-weight:500;letter-spacing:.04em}}
   <label for="p">密码</label><input id="p" name="password" type="password" autocomplete="current-password" required>
   {err}<button type="submit" class="btn primary full">登录</button>
 </form>
+{gh_btn}
 <div class="footer-links"><a href="{PORTAL_URL}">← 返回门户</a><a href="{html.escape(reg_href, quote=True)}">没有账号？注册</a></div>"""
         return self.page("登录 · Wayne ID", body)
